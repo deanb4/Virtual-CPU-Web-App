@@ -17,6 +17,7 @@
 #include "syscalls.h"
 #include "pipeline_registers.h"
 #include "control_unit.h"
+#include <cstring>  
 
 #include <emscripten.h> 
 
@@ -52,6 +53,7 @@
 // load program from given file path
 // *******************
 
+
 class CPU{
 
     private:
@@ -69,16 +71,18 @@ class CPU{
         ControlUnit control_unit;
         
         // pipeline registers
-        IF_ID if_id;
-        ID_EX id_ex;
-        EX_MEM ex_mem;
-        MEM_WB mem_wb;
-        Wb_display wb_display; // for displaying pipeline stage
         
         void executeSyscall();
         void executeSyscall_pipeline();
         
         public:
+        IF_ID if_id;
+        ID_EX id_ex;
+        EX_MEM ex_mem;
+        MEM_WB mem_wb;
+        Wb_display wb_display; // for displaying pipeline stage
+        std::string temp;
+        void reset();
         bool halted; 
         size_t cycles;
         size_t stalled_cycles;

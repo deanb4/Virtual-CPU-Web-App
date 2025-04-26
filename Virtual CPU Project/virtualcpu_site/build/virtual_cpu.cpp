@@ -2,7 +2,7 @@
 
 // Constructor
 CPU::CPU(): memory(new ui32[MEMORY_SIZE]()), registers{0}, special_registers{0},
-            fp_registers{0}, sp(STACK_MEMORY_BOUND), gp(GLOBAL_DATA_MEMORY),pc(TEXT_MEMORY), halted(false), cycles(0), stalled_cycles(0), dont_set(false){
+            fp_registers{0}, sp(STACK_MEMORY_BOUND), gp(GLOBAL_DATA_MEMORY),pc(TEXT_MEMORY), halted(false), cycles(0), stalled_cycles(0), dont_set(false), temp(""){
                 // Initializes Memory to 1GB, registers to 0, the sp and gp to respective memory locations,
                 // pc to 0 and halted to false
             registers[Registers::SP] = sp;
@@ -108,8 +108,8 @@ void CPU::debug_pipeline(){
 
 // display the instructions currently in pipeline and at what stage
 void CPU::display_pipeline(){
-    std::cout << "| " << utils::get_opcode(((if_id.instruction) >> 26)) << " |" <<  "| " << utils::get_opcode(id_ex.opcode) << " |" <<
-    "| " << utils::get_opcode(ex_mem.opcode) << " |" << "| " << utils::get_opcode(mem_wb.opcode) << " |" << "| " << utils::get_opcode(wb_display.opcode) << " |" << std::endl;
+    std::cout << "| " << utils::get_opcode(((if_id.instruction) >> 26), (if_id.instruction & 0x3F)) << " |" <<  "| " << utils::get_opcode(id_ex.opcode, id_ex.function_opcode) << " |" <<
+    "| " << utils::get_opcode(ex_mem.opcode, ex_mem.function_opcode) << " |" << "| " << utils::get_opcode(mem_wb.opcode, mem_wb.function_opcode) << " |" << "| " << utils::get_opcode(wb_display.opcode, wb_display.function_opcode) << " |" << std::endl;
 }
 
 // display current state of the registers in between each pipeline stage
@@ -122,7 +122,7 @@ void CPU::display_pipeline_registers(){
     std::cout << "--------------------------------------" << std::endl;
     std::cout << "ID_EX REGISTER: " << std::endl;
     std::cout << "--------------------------------------" << std::endl;
-    std::cout << "opcode: " << utils::get_opcode(id_ex.opcode) << std::endl;
+    std::cout << "opcode: " << utils::get_opcode(id_ex.opcode, id_ex.function_opcode) << std::endl;
     std::cout << "opcode: " << id_ex.opcode << std::endl;
     std::cout << "instruction: " << id_ex.instruction << std::endl;
     std::cout << "rs: " << id_ex.rs << std::endl;
@@ -137,7 +137,7 @@ void CPU::display_pipeline_registers(){
     std::cout << "--------------------------------------" << std::endl;
     std::cout << "EX_MEM REGISTER: " << std::endl;
     std::cout << "--------------------------------------" << std::endl;
-    std::cout << "opcode: " << utils::get_opcode(ex_mem.opcode) << std::endl;
+    std::cout << "opcode: " << utils::get_opcode(ex_mem.opcode, ex_mem.function_opcode) << std::endl;
     std::cout << "alu result: " << ex_mem.alu_result << std::endl;
     std::cout << "store val: " << ex_mem.store_val << std::endl;
     std::cout << "store val2: " << ex_mem.store_val2 << std::endl;
@@ -148,10 +148,13 @@ void CPU::display_pipeline_registers(){
     std::cout << "arg1: " << ex_mem.arg1 << std::endl;
     std::cout << "arg2: " << ex_mem.arg2 << std::endl;
     std::cout << "arg3: " << ex_mem.arg3 << std::endl;
+    std::cout << "arg4: " << ex_mem.arg4 << std::endl;
+    std::cout << "arg4: " << ex_mem.rs_copy << std::endl;
+    std::cout << "arg4: " << ex_mem.rt_copy << std::endl;
     std::cout << "--------------------------------------" << std::endl;
     std::cout << "MEM_WB REGISTER: " << std::endl;
     std::cout << "--------------------------------------" << std::endl;
-    std::cout << "opcode: " << utils::get_opcode(mem_wb.opcode) << std::endl;
+    std::cout << "opcode: " << utils::get_opcode(mem_wb.opcode,mem_wb.function_opcode) << std::endl;
     std::cout << "alu result: " << mem_wb.alu_result << std::endl;
     std::cout << "destination register: " << mem_wb.destination_register << std::endl;
     std::cout << "memory data: " << mem_wb.mem_data << std::endl;
@@ -403,6 +406,7 @@ void CPU::execute(){
     ui32 remainder = 0;
     ex_mem.opcode = id_ex.opcode;
     ex_mem.rs_reg = id_ex.rs_reg;
+    ex_mem.function_opcode = id_ex.function_opcode;
     ex_mem.rd = id_ex.rd; // c if its ok here might cause issues ** // forward destination reg ***add for all r type ins (if probalem add for each inst)
     if (ex_mem.alu_op == 10)
         ex_mem.destination_register = id_ex.rd;
@@ -637,6 +641,7 @@ void CPU::execute(){
 // ************add syscall execute functionality****************
 void CPU::mem(){
     // forward to final pipeline register stage
+    mem_wb.function_opcode = ex_mem.function_opcode;
     mem_wb.opcode = ex_mem.opcode;
     mem_wb.destination_register = ex_mem.destination_register;
     mem_wb.alu_result = ex_mem.alu_result;
@@ -718,6 +723,7 @@ void CPU::mem(){
 // write back to registers
 void CPU::WB(){
     // Take result from memory not alu and store in reg
+    wb_display.function_opcode = mem_wb.function_opcode;
     wb_display.opcode = mem_wb.opcode; // forward for displaying final stage of pipeline
     // std::cout << "mem_wb alu result: " <<  mem_wb.alu_result << std::endl;
     // if stall reset control signal to 1
@@ -1047,6 +1053,8 @@ void CPU::executeSyscall(){
             break;
         case PRINT_STRING: {
             std::cout << reinterpret_cast<const char*>(&memory[registers[Registers::A0]]) << "\n";
+            std::string str = reinterpret_cast<const char*>(&memory[registers[Registers::A0]]);
+            temp = std::string(str); 
             break;
         }
         case READ_INT:
@@ -1096,6 +1104,11 @@ void CPU::executeSyscall(){
             utils::syscall_exit_status(registers, halted);
             break;
     }
+}
+
+void CPU::reset(){
+    this->~CPU();
+    new (this) CPU();
 }
 
 

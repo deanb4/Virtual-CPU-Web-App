@@ -26,7 +26,7 @@ namespace utils {
     void syscall_exit_status(ui32* reg, bool halt);
 
     std::string get_general_register(ui32 reg);
-    std::string get_opcode(const uint8_t);
+    std::string get_opcode(const uint8_t, const uint8_t);
 }
 
 #endif

@@ -27,7 +27,7 @@ emcc Assembler.cpp control_unit.cpp flags.cpp utils.cpp virtual_cpu.cpp wasm_bin
 emcc Assembler.cpp control_unit.cpp flags.cpp utils.cpp virtual_cpu.cpp wasm_bindings.cpp ^
 -s WASM=1 ^
 -s EXCEPTION_CATCHING_ALLOWED="['1']" ^
--s EXPORTED_FUNCTIONS="['_load_program','_run_program', '_step', '_is_halted', '_debug','_get_register_value','_get_log_output', '_get_instruction_string']" ^
+-s EXPORTED_FUNCTIONS="['_load_program','_run_program', '_step', '_is_halted', '_debug','_get_register_value','_get_log_output', '_get_instruction_string', '_reset_cpu', '_get_cycles', '_get_stalled_cycles', '_display_pipeline', '_get_register_for_display']" ^
 -s EXPORTED_RUNTIME_METHODS="['ccall','cwrap']" ^
 -s ALLOW_MEMORY_GROWTH=1 ^
 -s ASSERTIONS=2 ^
@@ -69,14 +69,8 @@ void load_program(const char* input) {
     log_stream.str("");
     log_stream << "Program loaded with " << program_binary.size() << " instructions\n";
     std::cout << "Program loaded with " << program_binary.size() << " instructions\n";
-}
-
-EMSCRIPTEN_KEEPALIVE
-void run_program() {
-    // log_stream << "Execution started...\n";
-    std::cout << "Execution started...\n";
-
-    // manually filling memory
+    
+    // temp (manually fill mem)
     char message[] = "Hello World\0";
     memcpy(cpu.memory+31, message, sizeof(message)); 
     char message2[] = "Registers are not equal\0";
@@ -84,8 +78,14 @@ void run_program() {
     char message1[] = "Registers are equal\0";
     memcpy(cpu.memory + 50, message1, sizeof(message1));
 
+}
+
+EMSCRIPTEN_KEEPALIVE
+void run_program() {
+    // log_stream << "Execution started...\n";
     cpu.run_pipeline();
     // temp
+    log_stream << cpu.temp << std::endl;
     log_stream << "Execution finished.\n";
 }
 
@@ -99,6 +99,14 @@ EMSCRIPTEN_KEEPALIVE
 int get_register_value(int index) {
     return cpu.registers[index]; 
 }
+
+EMSCRIPTEN_KEEPALIVE
+const char* get_register_for_display(uint32_t reg){
+    static std::string name;
+    name = utils::get_general_register(reg);
+    return name.c_str();
+}
+
 
 EMSCRIPTEN_KEEPALIVE
 int get_memory_value(int index) {
@@ -116,15 +124,44 @@ int get_pc() {
 }
 
 EMSCRIPTEN_KEEPALIVE
+int get_cycles() {
+    return cpu.cycles;
+}
+
+EMSCRIPTEN_KEEPALIVE
+int get_stalled_cycles() {
+    return cpu.stalled_cycles;
+}
+
+EMSCRIPTEN_KEEPALIVE
+const char* display_pipeline() {
+    static std::string result;
+
+    // auto check_NOP = [](uint32_t code, uint32_t code1) -> std::string {
+    //     return (code == 0) ? "NOP" : utils::get_opcode(code,code1);
+    // };
+
+    result = "| " + utils::get_opcode((cpu.if_id.instruction >> 26),(cpu.if_id.instruction & 0x3F)) + " |" +
+             "| " + utils::get_opcode(cpu.id_ex.opcode, cpu.id_ex.function_opcode) + " |" +
+             "| " + utils::get_opcode(cpu.ex_mem.opcode, cpu.ex_mem.function_opcode) + " |" +
+             "| " + utils::get_opcode(cpu.mem_wb.opcode,cpu.mem_wb.function_opcode) + " |" +
+             "| " + utils::get_opcode(cpu.wb_display.opcode, cpu.wb_display.function_opcode) + " |";
+
+    return result.c_str();
+}
+
+EMSCRIPTEN_KEEPALIVE
 const char* get_instruction_string() {
-    static std::string result = utils::get_opcode(((cpu.memory[PC]) >> 26));
+    std::string result = utils::get_opcode((cpu.if_id.instruction >> 26),(cpu.if_id.instruction & 0x3F));
+    // if (result == "0"){
+    //     result = "NOP";
+    // }
     return result.c_str();
 }
 
 EMSCRIPTEN_KEEPALIVE
 const char* get_log_output() {
-    static std::string result = log_stream.str();
-    return result.c_str();
+    return log_stream.str().c_str();
 }
 
 EMSCRIPTEN_KEEPALIVE
@@ -142,17 +179,25 @@ void step() {
         cpu.display_memory(STACK_MEMORY_BOUND - 10, STACK_MEMORY_BOUND);
         cpu.display_pipeline_registers();
         cpu.display_pipeline();
-
-        if (PERF) {
-            std::cout << "cycles: " << cpu.cycles << "\n";
-            std::cout << "stalled cycles: " << cpu.stalled_cycles << "\n";
-        }
     }
 }
 
 EMSCRIPTEN_KEEPALIVE
 bool is_halted() {
     return cpu.halted;
+}
+
+EMSCRIPTEN_KEEPALIVE
+void reset_cpu(){
+    cpu.reset();
+    log_stream.str("");
+    log_stream.clear();
+
+    // Update JavaScript UI immediately
+    std::string log = log_stream.str();
+    EM_ASM_({
+        document.getElementById("log-text").textContent = UTF8ToString($0);
+    }, log.c_str());  // Pass the log to JavaScript to update the UI
 }
 
 } // extern "C"

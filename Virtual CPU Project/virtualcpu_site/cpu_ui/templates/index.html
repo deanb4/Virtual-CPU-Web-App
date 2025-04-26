@@ -94,18 +94,38 @@
     .controls {
       text-align: center;
     }
+
+    .load_output {
+      display: flex;
+      width: 100%;
+      gap: 2rem;
+    }
+
+    #load_program {
+      width: 100%;
+    }
+    #output_log {
+      width: 50%;
+    }
   </style>
 </head>
 <body>
   <h1>🧠 Virtual CPU Simulator</h1>
 
-  <div class="section">
-    <h2>📥 Load Program</h2>
-    <textarea id="program-input" placeholder="Paste or write your assembly/program here..."></textarea>
-    <div class="controls">
-      <button onclick="loadAndRunProgram()">▶️ Run Program</button>
-      <button onclick="load_program()">Load Program</button>
-      <button onclick="stepProgram()">⏯️ Step</button>
+  <div class ="load_output">
+    <div class="section" id = load_program>
+      <h2>📥 Load Program</h2>
+      <textarea id="program-input" placeholder="Paste or write your assembly/program here..."></textarea>
+      <div class="controls">
+        <button onclick="loadAndRunProgram()">▶️ Run Program</button>
+        <button onclick="stepProgram()">⏯️ Step</button>
+        <button onclick="resetProgram()">Reset</button>
+      </div>
+    </div>
+
+    <div class="section" id = output_log>
+      <h2>📜 Output Log</h2>
+      <div id="log-text">Waiting for input...</div>
     </div>
   </div>
 
@@ -116,10 +136,10 @@
         <thead>
           <tr><th>Register</th><th>Value</th></tr>
         </thead>
-        <tbody>
-          {% for i in ''|center:32 %}
+        <tbody id="reg-table-body">
+          <!-- {% for i in ''|center:32 %}
             <tr><td>R{{ forloop.counter0 }}</td><td id="reg-{{ forloop.counter0 }}">0x00000000</td></tr>
-          {% endfor %}
+          {% endfor %} -->
         </tbody>
       </table>
     </div>
@@ -132,7 +152,7 @@
         </thead>
         <tbody>
           {% for i in "0123456789abcdef"|slice:"0:16" %}
-            <tr><td>0x{{ forloop.counter0|add:"0"|add:"0"|add:"00" }}</td><td id="mem-{{ forloop.counter0 }}">0x00000000</td></tr>
+            <tr><td>0x{{ forloop.counter0|add:"0"|add:"0"|add:"00"|stringformat:"x"}}</td><td id="mem-{{ forloop.counter0 }}">0x00000000</td></tr>
           {% endfor %}
         </tbody>
       </table>
@@ -146,7 +166,7 @@
         </thead>
         <tbody>
           {% for i in "0123456789abcdef"|slice:"0:16" %}
-            <tr><td>0x{{ forloop.counter0|add:"0"|add:"0"|add:"00" }}</td><td id="mem_d-{{ forloop.counter0 }}">0x00000000</td></tr>
+            <tr><td>0x{{ forloop.counter0|add:"31"|add:"0"|add:"00"|stringformat:"x"}}</td><td id="mem_d-{{ forloop.counter0 }}">0x00000000</td></tr>
           {% endfor %}
         </tbody>
       </table>
@@ -156,11 +176,11 @@
       <h2>📄 Stack (Top 8 Words)</h2>
       <table id="stack-table">
         <thead>
-          <tr><th>Index</th><th>Value</th></tr>
+          <tr><th>Address</th><th>Value</th></tr>
         </thead>
         <tbody>
-          {% for i in "01234567" %}
-            <tr><td>{{ forloop.counter0 }}</td><td id="stack-{{ forloop.counter0 }}">0x00000000</td></tr>
+          {% for i in "012345678"|slice:"0:8" %}
+            <tr><td>0x{{ forloop.counter0|add:"248"|add:"0"|add:"00"|stringformat:"x"}}</td><td id="stack-{{ forloop.counter0 }}">0x00000000</td></tr>
           {% endfor %}
         </tbody>
       </table>
@@ -170,12 +190,12 @@
       <h2>⚙️ CPU Status</h2>
       <p><strong>PC:</strong> <span id="pc-value">0x00000000</span></p>
       <p><strong>Current Instruction:</strong> <span id="instr-value">NOP</span></p>
+      <p><strong>Cycles:</strong> <span id="cycles-value">0x00000000</span></p>
+      <p><strong>Stalled Cycles:</strong> <span id="stalled-value">0x00000000</span></p>
+      <p><strong>Pipeline:</strong> 
+      <p></p><span id="pipeline">| NOP | NOP | NOP | NOP | NOP |</span></p> 
     </div>
 
-    <div class="section">
-      <h2>📜 Output Log</h2>
-      <div id="log-text">Waiting for input...</div>
-    </div>
   </div>
 
   <script>
@@ -184,8 +204,20 @@
       onRuntimeInitialized() {
         // debug
         console.log("✅ WebAssembly module loaded!");
+        
+        // get list of exported functions for debug
         console.log("Available functions:", Object.keys(Module).filter(k => typeof Module[k] === 'function'));
 
+        // Create register table dynamically
+        const regBody = document.getElementById("reg-table-body");
+        for (let i = 0; i < 32; i++){
+          const regName = Module.ccall("get_register_for_display", "string", ["number"], [i]);
+
+          const row = document.createElement("tr");
+          row.innerHTML = `<td>${regName}</td><td id="reg-${i}">0x00000000</td>`;
+          regBody.appendChild(row);
+
+        }
       }
     };
   </script>
@@ -229,16 +261,21 @@
       updateUI();
     }
 
+    var temp = 1;
     function stepProgram() {
       console.log("Stepping one instruction...");
       const halted = Module.ccall("is_halted", "boolean", [], []);
+      if (temp == 1){
+        load_program()
+        temp = 0;
+      }
       if (!halted) {
         Module.ccall("step", "void");
         updateUI(); // update registers and pipeline display
       } else {
         console.log("Program has halted.");
       }
-  }
+   }
 
     function updateUI() {
       for (let i = 0; i < 32; i++) {
@@ -260,8 +297,28 @@
 
       document.getElementById("pc-value").textContent = Module.ccall("get_pc", "number", [], []);
       document.getElementById("instr-value").textContent = Module.ccall("get_instruction_string", "string", [], []);
+      document.getElementById("cycles-value").textContent = Module.ccall("get_cycles", "number", [], []);
+      document.getElementById("stalled-value").textContent = Module.ccall("get_stalled_cycles", "number", [], []);
       document.getElementById("log-text").textContent = Module.ccall("get_log_output", "string", [], []);
+      updatePipelineDisplay();  
     }
+
+    function resetProgram() {
+      console.log("Resetting CPU")
+      temp = 1;
+      Module.ccall("reset_cpu", null, [], [])
+      updateUI();
+      document.getElementById("log-text").textContent = "waiting for input...";
+    }
+
+    function updatePipelineDisplay() {
+      // Call the backend function to get the pipeline stages as a string
+      const pipelineStages = Module.ccall("display_pipeline", "string", [], []);
+
+      // Display the pipeline stages in the frontend
+      document.getElementById("pipeline").textContent = pipelineStages;
+    }
+
   </script>
 </body>
 </html>
