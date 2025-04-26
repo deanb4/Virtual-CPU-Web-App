@@ -108,8 +108,11 @@ void CPU::debug_pipeline(){
 
 // display the instructions currently in pipeline and at what stage
 void CPU::display_pipeline(){
-    std::cout << "| " << utils::get_opcode(((if_id.instruction) >> 26), (if_id.instruction & 0x3F)) << " |" <<  "| " << utils::get_opcode(id_ex.opcode, id_ex.function_opcode) << " |" <<
-    "| " << utils::get_opcode(ex_mem.opcode, ex_mem.function_opcode) << " |" << "| " << utils::get_opcode(mem_wb.opcode, mem_wb.function_opcode) << " |" << "| " << utils::get_opcode(wb_display.opcode, wb_display.function_opcode) << " |" << std::endl;
+    std::cout << "| " << utils::get_opcode(((if_id.instruction) >> 26), (if_id.instruction & 0x3F)) << " |" << 
+    "| " << utils::get_opcode(id_ex.opcode, id_ex.function_opcode) << " |" <<
+    "| " << utils::get_opcode(ex_mem.opcode, ex_mem.function_opcode) << " |" << 
+    "| " << utils::get_opcode(mem_wb.opcode, mem_wb.function_opcode) << " |" << 
+    "| " << utils::get_opcode(wb_display.opcode, wb_display.function_opcode) << " |" << std::endl;
 }
 
 // display current state of the registers in between each pipeline stage
@@ -658,7 +661,7 @@ void CPU::mem(){
     mem_wb.mem_to_reg = ex_mem.mem_to_reg;
     if (control_unit.forwardB == 10 && mem_wb.alu_result < SP){
         mem_wb.store_val = mem_wb.mem_data_copy1;
-        control_unit.forwardB = 0;
+        // control_unit.forwardB = 0; WARNING: quick fix could cause issues in future (c original file)
     }
 
     //******data hazard (calculations using a value that has not been written back yet)******

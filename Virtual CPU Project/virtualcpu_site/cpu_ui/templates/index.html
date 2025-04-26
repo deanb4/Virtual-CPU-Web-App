@@ -107,6 +107,7 @@
     #output_log {
       width: 50%;
     }
+
   </style>
 </head>
 <body>
@@ -193,10 +194,16 @@
       <p><strong>Cycles:</strong> <span id="cycles-value">0x00000000</span></p>
       <p><strong>Stalled Cycles:</strong> <span id="stalled-value">0x00000000</span></p>
       <p><strong>Pipeline:</strong> 
-      <p></p><span id="pipeline">| NOP | NOP | NOP | NOP | NOP |</span></p> 
+      <p><span id="pipeline">| NOP || NOP || NOP || NOP || NOP |</span></p> 
+      <!-- <p><span id="pipeline-registers"><strong>Pipeline Registers:</strong></span></p> -->
     </div>
 
   </div>
+
+  
+  <!-- <div class="section-pipeline">
+    <p></p><span id="pipeline">| IF: NOP | -> | ID: NOP | -> | EX: NOP | -> | MEM: NOP | -> | WB: NOP |</span></p> 
+  </div> -->
 
   <script>
     var Module = {
@@ -301,6 +308,7 @@
       document.getElementById("stalled-value").textContent = Module.ccall("get_stalled_cycles", "number", [], []);
       document.getElementById("log-text").textContent = Module.ccall("get_log_output", "string", [], []);
       updatePipelineDisplay();  
+      // updatePipelineRegistersDisplay();
     }
 
     function resetProgram() {
@@ -318,6 +326,11 @@
       // Display the pipeline stages in the frontend
       document.getElementById("pipeline").textContent = pipelineStages;
     }
+
+    // function updatePipelineRegistersDisplay() {
+    //   const pipelineRegisters = Module.ccall("display_pipeline_registers", "string", [], []);
+    //   document.getElementById("pipeline-registers").textContent = pipelineRegisters;
+    // }
 
   </script>
 </body>

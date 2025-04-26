@@ -150,6 +150,11 @@ const char* display_pipeline() {
     return result.c_str();
 }
 
+// EMSCRIPTEN_KEEPALIVE
+// const char* display_pipeline_registers() {
+//     cpu.display_pipeline_registers();
+// }
+
 EMSCRIPTEN_KEEPALIVE
 const char* get_instruction_string() {
     std::string result = utils::get_opcode((cpu.if_id.instruction >> 26),(cpu.if_id.instruction & 0x3F));
