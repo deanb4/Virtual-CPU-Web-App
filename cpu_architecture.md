@@ -82,10 +82,10 @@ Control registers are used for various control operations, such as handling exce
      ├───────────────┤ 0x000FFFFF
      │  Global Data  │ (Static/Global Variables)
      ├───────────────┤ 0x001FFFFF
-     │      Heap     │ (Dynamically grows ↑)
+     │      Heap     │ (Dynamically grows in direction of stack)
      │               │
 0x3F000000 ├───────────────┤
-     │     Stack     │ (Dynamically grows ↓)
+     │     Stack     │ (Dynamically grows in direction of heap)
      │               │
 0x3FFFFFFF ├───────────────┤
      │    Kernel     │ (Operating System)
@@ -221,165 +221,6 @@ Control registers are used for various control operations, such as handling exce
 
 - `X` indicates that the signal is not relevant for that instruction.
 - `ALUOp` values: `00` = add/sub, `01` = branch comparison, `10` = R-type operation, `11` = bitwise ops.
-
-
-# Control Signals in a 5-Bit Control Unit
-## Control Signals Overview
-
-### **ALUOp**
-Defines the operation the ALU will perform.
-
-| Value (Binary) | Effect |
-|---------------|--------|
-| `00` | The ALU performs an add operation. |
-| `01` | The ALU performs a subtract operation. |
-| `10` | The function field of the instruction determines the ALU operation. |
-
-### **ALUSrcB**
-Determines the second input to the ALU.
-
-| Value (Binary) | Effect |
-|---------------|--------|
-| `00` | The second input to the ALU comes from the B register. |
-| `01` | The second input to the ALU is the constant `4`. |
-| `10` | The second input to the ALU is the sign-extended, lower 16 bits of the instruction register (IR). |
-| `11` | The second input to the ALU is the sign-extended, lower 16 bits of the IR shifted left by 2 bits. |
-
-### **PCSource**
-Determines the source of the value written to the program counter (PC).
-
-| Value (Binary) | Effect |
-|---------------|--------|
-| `00` | The output of the ALU (`PC + 4`) is sent to the PC for writing. |
-| `01` | The contents of `ALUOut` (the branch target address) are sent to the PC for writing. |
-| `10` | The jump target address (`IR[25:0]` shifted left by 2 bits and concatenated with `PC + 4[31:28]`) is sent to the PC for writing. |
-
-
-######
-# Pipeline Overview
-## Pipeline Stages
-
-![Pipelining](/Pics/Pipelining.jpg)
-*Figure: Pipelined execution of 5 instructions across 5 clock cycles. Each instruction enters a new stage each cycle, demonstrating how pipelining increases instruction throughput.*
-
-
-1. **Instruction Fetch (IF)**
-    - Reads instructions from `memory[PC]`
-    - Updates the PC to the branch target
-2. **Instruction Decode (ID)**
-    - Decodes opcode and function fields
-    - Reads register operands
-    - Sign-extend immediates
-    - Hazard detection
-3. **Execute (EX)**
-    - Performs ALU operations
-    - Computes memory addresses
-    - Evaluates branch conditions
-4. **Memory Access (MEM)**
-    - Loads/stores data
-    - Handles memory hazards
-    - Processes system calls
-5. **Write Back (WB)**
-    - Writes results to registers
-    - Updates flags and special registers
-## Pipeline Registers
-1. **IF/ID Register** (Between IF & ID)
-   - Instruction (IR): The fetched instruction (32-bit).
-   - PC+4: Address of the next instruction.
-
-2. **ID/EX Register** (Between ID & EX)
-   - Read Register Values (R1, R2): The values from the source registers.
-   - Immediate (Imm): Sign-extended immediate value (for I-type instructions).
-   - Control Signals: ALU operation, register destination, memory read/write, etc.
-   - Destination Register (RD or RT): The register that will receive the result.
-
-3. **EX/MEM Register** (Between EX & MEM)
-   - ALU Result: Computed result (e.g., addition, logical operation, memory address).
-   - Store Data (R2): Value to be stored (if it's a `sw` instruction).
-   - Control Signals: Whether to read/write memory or write back to a register.
-   - Destination Register: Register that will receive the result.
-
-4. **MEM/WB Register** (Between MEM & WB)
-   - ALU Result or Memory Data: The result from the ALU or the loaded memory value (if `lw`).
-   - Destination Register: The register that will be updated.
-   - Control Signals: Whether to write to the register file.
-
-
-   We will execute these instructions through the pipeline, with the pipeline stages overlapping in each cycle.
-
-### Program to Simulate 5-Stage Pipeline
-
-```assembly
-    add $t0, $t1, $t2
-    sub $t3, $t4, $t5
-    lw $t6, 0($t7)
-    sw $t8, 4($t9)
-    beq $t0, $t1, label
-```
-### **Execution Cycle Breakdown**
-
-| Cycle | IF (Fetch)  | ID (Decode)  | EX (Execute)  | MEM (Memory)  | WB (Write-back) |
-|-------|-------------|--------------|---------------|---------------|-----------------|
-| 1     | ADD         |              |               |               |                 |
-| 2     | SUB         | ADD          |               |               |                 |
-| 3     | LW          | SUB          | ADD           |               |                 |
-| 4     | SW          | LW           | SUB           | ADD           |                 |
-| 5     | BEQ         | SW           | LW            | SUB           | ADD             |
-| 6     |             | BEQ          | SW            | LW            | SUB             |
-
-
-
-
-
-
-
-### **Explanation of Each Cycle:**
-
- **Cycle 1**:
-   - **IF**: Instruction `ADD $t0, $t1, $t2` is fetched.
-   
-**Cycle 2**:
-   - **IF**: Instruction `SUB $t3, $t4, $t5` is fetched.
-   - **ID**: Instruction `ADD` is decoded and the operands (`$t1`, `$t2`) are read.
-   
- **Cycle 3**:
-   - **IF**: Instruction `LW $t6, 0($t7)` is fetched.
-   - **ID**: Instruction `SUB` is decoded and the operands (`$t4`, `$t5`) are read.
-   - **EX**: The `ADD` instruction is executed, and the result is computed.
-
- **Cycle 4**:
-   - **IF**: Instruction `SW $t8, 4($t9)` is fetched.
-   - **ID**: Instruction `LW` is decoded and the address `0($t7)` is calculated.
-   - **EX**: Instruction `SUB` is executed, and the result is computed.
-   - **MEM**: `ADD` is completed, and the result is written back to the register file.
-
- **Cycle 5**:
-   - **IF**: Instruction `BEQ $t0, $t1, label` is fetched.
-   - **ID**: Instruction `SW` is decoded and the address `4($t9)` is calculated.
-   - **EX**: Instruction `LW` performs the memory read.
-   - **MEM**: Instruction `SUB` performs memory operations.
-   - **WB**: Instruction `ADD` writes the result back to `$t0`.
-
- **Cycle 6** (and onward):
-   - The pipeline continues by decoding and executing the next instructions, following the same pattern.
-####
-
-## Pipeline Hazards
-Forwarding
-Branch Prediction
-stalls
-
-#### Data Hazards:
-mem to mem copy - For loads imm followed by stores save that value from memory to mem_wb register for next cycle. Set control signal to indicate hazard. Add in mem_wb stage: if hazard then use that forwarded result from prev cycle and store that directly in mem. 
-
-hazard detection unit in decode stage that checks if instruction in execution stage is load word instruction with a destination matching one of the operands of the instruction in decode. 
-```
-if (id_ex.memRead and (id_ex.registerRt == if_id.registerRs) or (id-ex.registerRt = if_id.registerRt))
-stall pipeline
-```
-(set control signal to nop):
-in fetch check for nop instruction and if set to 1 then set instruction equal to: sll $zero, $zero, 0 else proceed normally
-
 
 
 ####
@@ -519,14 +360,158 @@ eret        # Return from exception handler
 | **16**    | Close File        | File descriptor | - | - | - | None |
 | **17**    | Exit with Status  | Exit status | - | - | - | None |
 
-## **********Error Handeling (Exceptions)
-Memory errors: Add function that checks for valid memory to use before accessing memory at any point. 
-Invalid instruction: Check before decoding if opcode is valid. If invalid put that instruction memory location in epc special register
-change that on division by 0 and other exceptions I add that address to epc to display to user at what instruction program failed
-Valid Syscall: Check that syscall val is valid if not return address of syscall inst to epc speical register
-Check exception syscall usage 
-** create function handleExcpetion() that is called at the end of every execute stage. if flags.excpetion is true then run the handle exception function
-** go over each flag exception case and return correct throw error.
+# Control Signals in a 5-Bit Control Unit
+## Control Signals Overview
+
+### **ALUOp**
+Defines the operation the ALU will perform.
+
+| Value (Binary) | Effect |
+|---------------|--------|
+| `00` | The ALU performs an add operation. |
+| `01` | The ALU performs a subtract operation. |
+| `10` | The function field of the instruction determines the ALU operation. |
+
+### **ALUSrcB**
+Determines the second input to the ALU.
+
+| Value (Binary) | Effect |
+|---------------|--------|
+| `00` | The second input to the ALU comes from the B register. |
+| `01` | The second input to the ALU is the constant `4`. |
+| `10` | The second input to the ALU is the sign-extended, lower 16 bits of the instruction register (IR). |
+| `11` | The second input to the ALU is the sign-extended, lower 16 bits of the IR shifted left by 2 bits. |
+
+### **PCSource**
+Determines the source of the value written to the program counter (PC).
+
+| Value (Binary) | Effect |
+|---------------|--------|
+| `00` | The output of the ALU (`PC + 4`) is sent to the PC for writing. |
+| `01` | The contents of `ALUOut` (the branch target address) are sent to the PC for writing. |
+| `10` | The jump target address (`IR[25:0]` shifted left by 2 bits and concatenated with `PC + 4[31:28]`) is sent to the PC for writing. |
+
+
+######
+# Pipeline Overview
+## Pipeline Stages
+
+![Pipelining](/Pics/Pipelining.jpg)
+*Figure: Pipelined execution of 5 instructions across 5 clock cycles. Each instruction enters a new stage each cycle, demonstrating how pipelining increases instruction throughput.*
+
+
+1. **Instruction Fetch (IF)**
+    - Reads instructions from `memory[PC]`
+    - Updates the PC to the branch target
+2. **Instruction Decode (ID)**
+    - Decodes opcode and function fields
+    - Reads register operands
+    - Sign-extend immediates
+    - Hazard detection
+3. **Execute (EX)**
+    - Performs ALU operations
+    - Computes memory addresses
+    - Evaluates branch conditions
+4. **Memory Access (MEM)**
+    - Loads/stores data
+    - Handles memory hazards
+    - Processes system calls
+5. **Write Back (WB)**
+    - Writes results to registers
+    - Updates flags and special registers
+## Pipeline Registers
+1. **IF/ID Register** (Between IF & ID)
+   - Instruction (IR): The fetched instruction (32-bit).
+   - PC+4: Address of the next instruction.
+
+2. **ID/EX Register** (Between ID & EX)
+   - Read Register Values (R1, R2): The values from the source registers.
+   - Immediate (Imm): Sign-extended immediate value (for I-type instructions).
+   - Control Signals: ALU operation, register destination, memory read/write, etc.
+   - Destination Register (RD or RT): The register that will receive the result.
+
+3. **EX/MEM Register** (Between EX & MEM)
+   - ALU Result: Computed result (e.g., addition, logical operation, memory address).
+   - Store Data (R2): Value to be stored (if it's a `sw` instruction).
+   - Control Signals: Whether to read/write memory or write back to a register.
+   - Destination Register: Register that will receive the result.
+
+4. **MEM/WB Register** (Between MEM & WB)
+   - ALU Result or Memory Data: The result from the ALU or the loaded memory value (if `lw`).
+   - Destination Register: The register that will be updated.
+   - Control Signals: Whether to write to the register file.
+
+
+   We will execute these instructions through the pipeline, with the pipeline stages overlapping in each cycle.
+
+### Program to Simulate 5-Stage Pipeline
+
+```assembly
+    add $t0, $t1, $t2
+    sub $t3, $t4, $t5
+    lw $t6, 0($t7)
+    sw $t8, 4($t9)
+    beq $t0, $t1, label
+```
+### **Execution Cycle Breakdown**
+
+| Cycle | IF (Fetch)  | ID (Decode)  | EX (Execute)  | MEM (Memory)  | WB (Write-back) |
+|-------|-------------|--------------|---------------|---------------|-----------------|
+| 1     | ADD         |              |               |               |                 |
+| 2     | SUB         | ADD          |               |               |                 |
+| 3     | LW          | SUB          | ADD           |               |                 |
+| 4     | SW          | LW           | SUB           | ADD           |                 |
+| 5     | BEQ         | SW           | LW            | SUB           | ADD             |
+| 6     |             | BEQ          | SW            | LW            | SUB             |
+
+
+### **Explanation of Each Cycle:**
+
+ **Cycle 1**:
+   - **IF**: Instruction `ADD $t0, $t1, $t2` is fetched.
+   
+**Cycle 2**:
+   - **IF**: Instruction `SUB $t3, $t4, $t5` is fetched.
+   - **ID**: Instruction `ADD` is decoded and the operands (`$t1`, `$t2`) are read.
+   
+ **Cycle 3**:
+   - **IF**: Instruction `LW $t6, 0($t7)` is fetched.
+   - **ID**: Instruction `SUB` is decoded and the operands (`$t4`, `$t5`) are read.
+   - **EX**: The `ADD` instruction is executed, and the result is computed.
+
+ **Cycle 4**:
+   - **IF**: Instruction `SW $t8, 4($t9)` is fetched.
+   - **ID**: Instruction `LW` is decoded and the address `0($t7)` is calculated.
+   - **EX**: Instruction `SUB` is executed, and the result is computed.
+   - **MEM**: `ADD` is completed, and the result is written back to the register file.
+
+ **Cycle 5**:
+   - **IF**: Instruction `BEQ $t0, $t1, label` is fetched.
+   - **ID**: Instruction `SW` is decoded and the address `4($t9)` is calculated.
+   - **EX**: Instruction `LW` performs the memory read.
+   - **MEM**: Instruction `SUB` performs memory operations.
+   - **WB**: Instruction `ADD` writes the result back to `$t0`.
+
+ **Cycle 6** (and onward):
+   - The pipeline continues by decoding and executing the next instructions, following the same pattern.
+####
+
+## Pipeline Hazards
+Forwarding
+Branch Prediction
+stalls
+
+#### Data Hazards:
+mem to mem copy - For loads imm followed by stores save that value from memory to mem_wb register for next cycle. Set control signal to indicate hazard. Add in mem_wb stage: if hazard then use that forwarded result from prev cycle and store that directly in mem. 
+
+hazard detection unit in decode stage that checks if instruction in execution stage is load word instruction with a destination matching one of the operands of the instruction in decode. 
+```
+if (id_ex.memRead and (id_ex.registerRt == if_id.registerRs) or (id-ex.registerRt = if_id.registerRt))
+stall pipeline
+```
+(set control signal to nop):
+in fetch check for nop instruction and if set to 1 then set instruction equal to: sll $zero, $zero, 0 else proceed normally
+
 
 The following outlines the steps taken when an exception occurs in the CPU, (following the MIPS-like architecture)
 
@@ -580,14 +565,13 @@ The following outlines the steps taken when an exception occurs in the CPU, (fol
 | **Invalid Instruction**         | 0x02                 |
 
 
+# TODO & Future Features 
 
-## Cache 
+## Cache (implement later)
 
-
-## Add Performence metric capabilities (such as when using perf/time)
+## Add more Performence metric capabilities (such as when using perf/time)
 
 ## Floating Point (maybe?)
-
 
 **divide update**
 ```
@@ -595,4 +579,14 @@ div $s, $t         # Divide $s by $t, quotient in lo, remainder in hi
 mflo $d            # Move quotient to $d
 mfhi $r            # Move remainder to $r (optional)
 ```
+
+## Improve Error Handeling (Exceptions)
+- Memory errors: Add function that checks for valid memory to use before accessing memory at any point. 
+- Invalid instruction: Check before decoding if opcode is valid. If invalid put that instruction memory location in epc special register
+change that on division by 0 and other exceptions I add that address to epc to display to user at what instruction program failed
+- Valid Syscall: Check that syscall val is valid if not return address of syscall inst to epc speical register
+Check exception syscall usage 
+- create function handleExcpetion() that is called at the end of every execute stage. if flags.excpetion is true then run the handle exception function
+- go over each flag exception case and return correct throw error.
+
 

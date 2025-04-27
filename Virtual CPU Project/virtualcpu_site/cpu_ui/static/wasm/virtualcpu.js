@@ -4710,7 +4710,7 @@ function checkIncomingModuleAPI() {
 }
 
 var ASM_CONSTS = {
-  100168: $0 => {
+  100584: $0 => {
     document.getElementById("log-text").textContent = UTF8ToString($0);
   }
 };
@@ -4794,6 +4794,8 @@ var _get_cycles = Module["_get_cycles"] = createExportWrapper("get_cycles", 0);
 var _get_stalled_cycles = Module["_get_stalled_cycles"] = createExportWrapper("get_stalled_cycles", 0);
 
 var _display_pipeline = Module["_display_pipeline"] = createExportWrapper("display_pipeline", 0);
+
+var _display_pipeline_registers = Module["_display_pipeline_registers"] = createExportWrapper("display_pipeline_registers", 0);
 
 var _get_instruction_string = Module["_get_instruction_string"] = createExportWrapper("get_instruction_string", 0);
 

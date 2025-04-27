@@ -27,7 +27,7 @@ emcc Assembler.cpp control_unit.cpp flags.cpp utils.cpp virtual_cpu.cpp wasm_bin
 emcc Assembler.cpp control_unit.cpp flags.cpp utils.cpp virtual_cpu.cpp wasm_bindings.cpp ^
 -s WASM=1 ^
 -s EXCEPTION_CATCHING_ALLOWED="['1']" ^
--s EXPORTED_FUNCTIONS="['_load_program','_run_program', '_step', '_is_halted', '_debug','_get_register_value','_get_log_output', '_get_instruction_string', '_reset_cpu', '_get_cycles', '_get_stalled_cycles', '_display_pipeline', '_get_register_for_display']" ^
+-s EXPORTED_FUNCTIONS="['_load_program','_run_program', '_step', '_is_halted', '_debug','_get_register_value','_get_log_output', '_get_instruction_string', '_reset_cpu', '_get_cycles', '_get_stalled_cycles', '_display_pipeline', '_get_register_for_display', '_display_pipeline_registers']" ^
 -s EXPORTED_RUNTIME_METHODS="['ccall','cwrap']" ^
 -s ALLOW_MEMORY_GROWTH=1 ^
 -s ASSERTIONS=2 ^
@@ -115,7 +115,7 @@ int get_memory_value(int index) {
 
 EMSCRIPTEN_KEEPALIVE
 int get_stack_value(int index) {
-    return cpu.memory[(STACK_MEMORY_BOUND-8)+index]; // optional, or slice out of memory if needed
+    return cpu.memory[(STACK_MEMORY_BOUND-30)+index]; // optional, or slice out of memory if needed
 }
 
 EMSCRIPTEN_KEEPALIVE
@@ -150,10 +150,68 @@ const char* display_pipeline() {
     return result.c_str();
 }
 
-// EMSCRIPTEN_KEEPALIVE
-// const char* display_pipeline_registers() {
-//     cpu.display_pipeline_registers();
-// }
+EMSCRIPTEN_KEEPALIVE
+const char* display_pipeline_registers() {
+    cpu.display_pipeline_registers();
+    static std::string result;
+    result.clear(); // Clear previous output!
+
+    result += "------------PIPELINE-----------------\n\n";
+
+    result += "IF_ID REGISTER:\n";
+    result += "--------------------------------------\n";
+    result += "instruction: " + std::to_string(cpu.if_id.instruction) + "\n";
+    result += "pc: " + std::to_string(cpu.if_id.next_instruction) + "\n";
+
+    result += "--------------------------------------\n";
+    result += "ID_EX REGISTER:\n";
+    result += "--------------------------------------\n";
+    result += "opcode (string): " + utils::get_opcode(cpu.id_ex.opcode, cpu.id_ex.function_opcode) + "\n";
+    result += "opcode (raw): " + std::to_string(cpu.id_ex.opcode) + "\n";
+    result += "instruction: " + std::to_string(cpu.id_ex.instruction) + "\n";
+    result += "rs: " + std::to_string(cpu.id_ex.rs) + "\n";
+    result += "rt: " + std::to_string(cpu.id_ex.rt) + "\n";
+    result += "rd: " + std::to_string(cpu.id_ex.rd) + "\n";
+    result += "imm: " + std::to_string(cpu.id_ex.immediate) + "\n";
+    result += "shamt: " + std::to_string(cpu.id_ex.shamt) + "\n";
+    result += "function opcode: " + std::to_string(cpu.id_ex.function_opcode) + "\n";
+    result += "jump address: " + std::to_string(cpu.id_ex.jump_address) + "\n";
+    result += "syscall code: " + std::to_string(cpu.id_ex.syscall_code) + "\n";
+    result += "link address: " + std::to_string(cpu.id_ex.link_address) + "\n";
+
+    result += "--------------------------------------\n";
+    result += "EX_MEM REGISTER:\n";
+    result += "--------------------------------------\n";
+    result += "opcode (string): " + utils::get_opcode(cpu.ex_mem.opcode, cpu.ex_mem.function_opcode) + "\n";
+    result += "alu result: " + std::to_string(cpu.ex_mem.alu_result) + "\n";
+    result += "store val: " + std::to_string(cpu.ex_mem.store_val) + "\n";
+    result += "store val2: " + std::to_string(cpu.ex_mem.store_val2) + "\n";
+    result += "destination register: " + std::to_string(cpu.ex_mem.destination_register) + "\n";
+    result += "jump address: " + std::to_string(cpu.ex_mem.jump_address) + "\n";
+    result += "link address: " + std::to_string(cpu.ex_mem.link_address) + "\n";
+    result += "syscall code: " + std::to_string(cpu.ex_mem.syscall_code) + "\n";
+    result += "arg1: " + std::to_string(cpu.ex_mem.arg1) + "\n";
+    result += "arg2: " + std::to_string(cpu.ex_mem.arg2) + "\n";
+    result += "arg3: " + std::to_string(cpu.ex_mem.arg3) + "\n";
+    result += "arg4: " + std::to_string(cpu.ex_mem.arg4) + "\n";
+    result += "rs_copy: " + std::to_string(cpu.ex_mem.rs_copy) + "\n";
+    result += "rt_copy: " + std::to_string(cpu.ex_mem.rt_copy) + "\n";
+
+    result += "--------------------------------------\n";
+    result += "MEM_WB REGISTER:\n";
+    result += "--------------------------------------\n";
+    result += "opcode (string): " + utils::get_opcode(cpu.mem_wb.opcode, cpu.mem_wb.function_opcode) + "\n";
+    result += "alu result: " + std::to_string(cpu.mem_wb.alu_result) + "\n";
+    result += "destination register: " + std::to_string(cpu.mem_wb.destination_register) + "\n";
+    result += "memory data: " + std::to_string(cpu.mem_wb.mem_data) + "\n";
+    result += "memory data copy: " + std::to_string(cpu.mem_wb.mem_data_copy) + "\n";
+    result += "memory data copy1: " + std::to_string(cpu.mem_wb.mem_data_copy1) + "\n";
+    result += "store value: " + std::to_string(cpu.mem_wb.store_val) + "\n";
+    result += "store value2: " + std::to_string(cpu.mem_wb.store_val2) + "\n";
+    result += "--------------------------------------\n";
+
+    return result.c_str();
+}
 
 EMSCRIPTEN_KEEPALIVE
 const char* get_instruction_string() {

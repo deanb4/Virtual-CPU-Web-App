@@ -152,7 +152,7 @@
           <tr><th>Address</th><th>Value</th></tr>
         </thead>
         <tbody>
-          {% for i in "0123456789abcdef"|slice:"0:16" %}
+          {% for i in "0123456789abcdef101112131415161718191a1b1c1d1e"|slice:"0:30" %}
             <tr><td>0x{{ forloop.counter0|add:"0"|add:"0"|add:"00"|stringformat:"x"}}</td><td id="mem-{{ forloop.counter0 }}">0x00000000</td></tr>
           {% endfor %}
         </tbody>
@@ -166,7 +166,7 @@
           <tr><th>Address</th><th>Value</th></tr>
         </thead>
         <tbody>
-          {% for i in "0123456789abcdef"|slice:"0:16" %}
+          {% for i in "0123456789abcdef101112131415161718191a1b1c1d1e"|slice:"0:30" %}
             <tr><td>0x{{ forloop.counter0|add:"31"|add:"0"|add:"00"|stringformat:"x"}}</td><td id="mem_d-{{ forloop.counter0 }}">0x00000000</td></tr>
           {% endfor %}
         </tbody>
@@ -174,14 +174,14 @@
     </div>
 
     <div class="section">
-      <h2>📄 Stack (Top 8 Words)</h2>
+      <h2>📄 Stack (Top 30 Words)</h2>
       <table id="stack-table">
         <thead>
           <tr><th>Address</th><th>Value</th></tr>
         </thead>
         <tbody>
-          {% for i in "012345678"|slice:"0:8" %}
-            <tr><td>0x{{ forloop.counter0|add:"248"|add:"0"|add:"00"|stringformat:"x"}}</td><td id="stack-{{ forloop.counter0 }}">0x00000000</td></tr>
+          {% for i in "0123456789abcdef101112131415161718191a1b1c1d1e"|slice:"0:30" %}
+            <tr><td>0x{{ forloop.counter0|add:"225"|add:"0"|add:"00"|stringformat:"x"}}</td><td id="stack-{{ forloop.counter0 }}">0x00000000</td></tr>
           {% endfor %}
         </tbody>
       </table>
@@ -195,7 +195,7 @@
       <p><strong>Stalled Cycles:</strong> <span id="stalled-value">0x00000000</span></p>
       <p><strong>Pipeline:</strong> 
       <p><span id="pipeline">| NOP || NOP || NOP || NOP || NOP |</span></p> 
-      <!-- <p><span id="pipeline-registers"><strong>Pipeline Registers:</strong></span></p> -->
+      <p><span id="pipeline-registers"><strong>Pipeline Registers:</strong></span></p>
     </div>
 
   </div>
@@ -281,6 +281,7 @@
         updateUI(); // update registers and pipeline display
       } else {
         console.log("Program has halted.");
+        // updateUI(); // update registers and pipeline display
       }
    }
 
@@ -289,15 +290,15 @@
         const value = Module.ccall("get_register_value", "number", ["number"], [i]);
         document.getElementById(`reg-${i}`).textContent = value;
       }
-      for (let i = 0; i < 16; i++) {
+      for (let i = 0; i < 30; i++) {
         const value = Module.ccall("get_memory_value", "number", ["number"], [i]);
         document.getElementById(`mem-${i}`).textContent = value;
       }
-      for (let i = 0; i < 16; i++) {
+      for (let i = 0; i < 30; i++) {
         const value = Module.ccall("get_memory_value", "number", ["number"], [i+30]);
         document.getElementById(`mem_d-${i}`).textContent = value;
       }
-      for (let i = 0; i < 8; i++) {
+      for (let i = 0; i < 30; i++) {
         const value = Module.ccall("get_stack_value", "number", ["number"], [i]);
         document.getElementById(`stack-${i}`).textContent = value;
       }
@@ -308,7 +309,7 @@
       document.getElementById("stalled-value").textContent = Module.ccall("get_stalled_cycles", "number", [], []);
       document.getElementById("log-text").textContent = Module.ccall("get_log_output", "string", [], []);
       updatePipelineDisplay();  
-      // updatePipelineRegistersDisplay();
+      updatePipelineRegistersDisplay();
     }
 
     function resetProgram() {
@@ -327,10 +328,11 @@
       document.getElementById("pipeline").textContent = pipelineStages;
     }
 
-    // function updatePipelineRegistersDisplay() {
-    //   const pipelineRegisters = Module.ccall("display_pipeline_registers", "string", [], []);
-    //   document.getElementById("pipeline-registers").textContent = pipelineRegisters;
-    // }
+    function updatePipelineRegistersDisplay() {
+      const pipelineRegisters = Module.ccall("display_pipeline_registers", "string", [], []);
+      const pipelineDiv = document.getElementById("pipeline-registers");
+      pipelineDiv.innerHTML = "<pre>" + pipelineRegisters + "</pre>"; // Wrap in <pre> tag
+    }
 
   </script>
 </body>
