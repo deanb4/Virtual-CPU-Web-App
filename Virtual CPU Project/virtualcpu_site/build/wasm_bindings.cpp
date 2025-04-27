@@ -242,7 +242,8 @@ void step() {
         cpu.display_memory(STACK_MEMORY_BOUND - 10, STACK_MEMORY_BOUND);
         cpu.display_pipeline_registers();
         cpu.display_pipeline();
-    }
+        // log_stream << cpu.temp << std::endl; // maybe have not tried
+    } 
 }
 
 EMSCRIPTEN_KEEPALIVE

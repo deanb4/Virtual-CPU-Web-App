@@ -481,6 +481,12 @@ string Assembler::iType(const string &reg, const string& opcode) const {
                     rs = "00000";
                 break;
 
+                case LI:
+                    if (!anyBaseToBinary(registers[1], MAX_BITSIZE, imm)) {throw std::invalid_argument("Invalid imm");}
+                    rt = register_encode_map.at(registers[0]);
+                    rs = "00000";
+                break;
+
                 default:
                     throw std::invalid_argument("Invalid opcode");
                 break;

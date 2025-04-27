@@ -281,7 +281,8 @@
         updateUI(); // update registers and pipeline display
       } else {
         console.log("Program has halted.");
-        // updateUI(); // update registers and pipeline display
+        // const log = Module.ccall("get_log_output", "string");
+        // document.getElementById("log-text").textContent = log; try 
       }
    }
 
