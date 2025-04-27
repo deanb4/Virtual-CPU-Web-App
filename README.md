@@ -29,10 +29,10 @@ After cloning the GIT repository there are two options for running the program:
 
 If you want to run the project using Docker, follow these steps to set up and run the project inside a container without needing to manually install all dependencies.
 
-## install Docker 
+## Install Docker 
 install from main website: https://www.docker.com/
 
-## run command:
+## Run command:
 ```
 docker-compose up
 ```
