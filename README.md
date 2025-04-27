@@ -154,7 +154,7 @@ When you step through:
 
 ## Example Programs
 
-## Hello World: Prints Hello World
+### Hello World: Print's Hello World
 ```
 addi $v0, $v0, 4
 lui $a0, 31
@@ -163,7 +163,7 @@ addi $v0, $v0, 10
 syscall
 ```
 
-## Control Hazard Demo: prints "registers are equal" if $t0 & $t1 have the same value, else prints that they are not equal.
+### Control Hazard Demo: prints "registers are equal" if $t0 & $t1 have the same value, else print's that they are not equal.
 ```
 addi $t0, $t0, 4
 addi $t1, $t1, 4
@@ -182,7 +182,7 @@ addi $v0, $v0, 10
 syscall
 ```
 
-## stack test: stores 5 on the top of stack
+### Stack Test: Stores 5 on the top of stack
 ```
 addi $t0, $t0, 5
 addi $t1, $t1, 1
@@ -192,7 +192,7 @@ addi $v0, $v0, 10
 syscall
 ```
 
-## store word demo: stores 10 in memory (address 10)
+### Store Word Demo: Stores 10 in memory (address 10)
 ```
 addi $t0, $t0, 10
 addi $t1, $t1, 10
