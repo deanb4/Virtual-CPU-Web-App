@@ -75,7 +75,7 @@ class CPU{
         void executeSyscall();
         void executeSyscall_pipeline();
         
-        public:
+    public:
         IF_ID if_id;
         ID_EX id_ex;
         EX_MEM ex_mem;
