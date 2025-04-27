@@ -120,7 +120,7 @@ To fully view the functionality of the program, one way to do so is by inspectin
 
 ![Website Layout](/Pics/instructionEx.jpg)
 
-The assembler currently does not support li and la currently. So to load use addi and for la use lui & ori.
+The assembler currently does not support la. So to load addresses use lui & ori (if needed).
 
 Several bugs being worked on currently if not already done are:
 - **Leaving Empty Lines**: Make sure when writing assembly code that there are no empty line spaces. 
