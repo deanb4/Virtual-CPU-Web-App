@@ -30,7 +30,7 @@ After cloning the GIT repository there are two options for running the program:
 If you want to run the project using Docker, follow these steps to set up and run the project inside a container without needing to manually install all dependencies.
 
 ## Install Docker 
-install from main website: https://www.docker.com/
+Install from main website: https://www.docker.com/
 
 ## Run command:
 ```
@@ -124,9 +124,8 @@ The assembler currently does not support li and la currently. So to load use add
 
 Several bugs being worked on currently if not already done are:
 - **Leaving Empty Lines**: Make sure when writing assembly code that there are no empty line spaces. 
-- **SYSCALL**: The program exits after syscall is called on otherwise it runs continously and they're might be occational bugs with this
-- **Data Hazards**: There are some data hazards within this.
-
+- **Data Hazards**: There are still some bugs within the CPU, mostly associated with forwarding, i.e. data hazards.
+- **SYSCALL (not a bug)**: The program exits after inputting addi $v0, $v0, 10\nsyscall. Program will crash if this is not included (the program will never stop). 
 
 
 
@@ -142,7 +141,7 @@ When you step through:
 
 - Instruction Fetch (IF): fetches instruction from memory
 
-- Instruction Decode (ID): decodes, reads registers
+- Instruction Decode (ID): decodes instruction
 
 - Execute (EX): does the ALU work
 
