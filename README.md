@@ -118,7 +118,7 @@ Here is an overall view of the website.
 ## Input and Output
 To fully view the functionality of the program, one way to do so is by inspecting the page where you can see the assembly being processed at once or even step by step. 
 
-![Website Layout](/Pics/InstructionEX.jpg)
+![Website Layout](/Pics/InstructionEx.jpg)
 
 The assembler currently does not support li and la currently. So to load use addi and for la use lui & ori.
 
