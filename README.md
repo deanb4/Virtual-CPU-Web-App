@@ -155,13 +155,16 @@ When you step through:
 ## Example Programs
 
 ## Hello World: Prints Hello World
+```
 addi $v0, $v0, 4
 lui $a0, 31
 syscall
 addi $v0, $v0, 10
 syscall
+```
 
 ## Control Hazard Demo: prints "registers are equal" if $t0 & $t1 have the same value, else prints that they are not equal.
+```
 addi $t0, $t0, 4
 addi $t1, $t1, 4
 beq $t0, $t1, 6
@@ -177,18 +180,23 @@ ori $a0, $a0, 50
 syscall
 addi $v0, $v0, 10
 syscall
+```
 
 ## stack test: stores 5 on the top of stack
+```
 addi $t0, $t0, 5
 addi $t1, $t1, 1
 sub $sp, $sp, $t1
 sw $t0, 0($sp)
 addi $v0, $v0, 10
 syscall
+```
 
 ## store word demo: stores 10 in memory (address 10)
+```
 addi $t0, $t0, 10
 addi $t1, $t1, 10
 sw $t0, 0($t1)
 addi $v0, $v0, 10
 syscall
+```
