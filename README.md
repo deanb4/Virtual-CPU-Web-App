@@ -21,7 +21,24 @@ user interaction.
 
 
 # Building Requisites
-After cloning the GIT repository there are few things needed to be done:
+After cloning the GIT repository there are two options for running the program:
+
+## Option 1: Use Docker 
+
+## Docker Setup
+
+If you want to run the project using Docker, follow these steps to set up and run the project inside a container without needing to manually install all dependencies.
+
+## install Docker 
+install from main website: https://www.docker.com/
+
+## run command:
+```
+docker-compose up
+```
+
+## Option 2: Manually set up environment
+
 ## Download
 
 - #### emscripten.h: 
