@@ -120,12 +120,10 @@ To fully view the functionality of the program, one way to do so is by inspectin
 
 ![Website Layout](/Pics/instructionEx.jpg)
 
-The assembler currently does not support la. So to load addresses use lui & ori (if needed).
-
 Several bugs being worked on currently if not already done are:
 - **Leaving Empty Lines**: Make sure when writing assembly code that there are no empty line spaces. 
 - **Data Hazards**: There are still some bugs within the CPU, mostly associated with forwarding, i.e. data hazards.
-- **SYSCALL (not a bug)**: The program exits after inputting addi $v0, $v0, 10\nsyscall. Program will crash if this is not included (the program will never stop). 
+- **SYSCALL (not a bug)**: The program exits after inputting li $v0, 10\nsyscall. Program will crash if this is not included (the program will never stop). 
 
 
 
@@ -156,10 +154,10 @@ When you step through:
 
 ### Hello World: Print's Hello World
 ```
-addi $v0, $v0, 4
-lui $a0, 31
+li $v0, 4
+la $a0, 31
 syscall
-addi $v0, $v0, 10
+li $v0, 10
 syscall
 ```
 
