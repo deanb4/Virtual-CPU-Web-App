@@ -4710,7 +4710,7 @@ function checkIncomingModuleAPI() {
 }
 
 var ASM_CONSTS = {
-  100584: $0 => {
+  100600: $0 => {
     document.getElementById("log-text").textContent = UTF8ToString($0);
   }
 };

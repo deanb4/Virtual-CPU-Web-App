@@ -3,7 +3,7 @@
 // logic for assembler, turns assembly instructions into binary
 
 #include "Assembler.h"
-
+bool mult_inst = false;
 // constructor
 Assembler::Assembler(const string& asm_instructions, const string& divider) {
     instructions_input_debug = asm_instructions;
@@ -530,7 +530,13 @@ string Assembler::iType(const string &reg, const string& opcode) const {
 
         } else {throw std::invalid_argument("Unknown syntax");}
 
-        encoded_registers = opcode + rs + rt + imm;
+        if (check){
+            encoded_registers = temp_op + rs + rt + imm + "\n" + instruction_two;
+            mult_inst = true;
+            
+        } else
+            encoded_registers = opcode + rs + rt + imm;
+
 
     } catch (...) {encoded_registers = "N";}
 

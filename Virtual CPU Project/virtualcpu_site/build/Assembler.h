@@ -23,7 +23,6 @@ using std::map;
 using std::pair;
 
 //TODO ADD STRUCT FOR VARS
-bool mult_inst = false;
 
 class Assembler {
 
