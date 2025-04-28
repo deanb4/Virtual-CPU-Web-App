@@ -39,11 +39,28 @@ int Assembler::encodeInstructions(vector<uint32_t> & encoded_instructions) {//TO
                 return i;
         }
 
-        if (encoded_instruction == "N") {return i;}
+         // la case
+         if (mult_inst){
+            uint32_t full_encode2;
+            string ori;
+            std::vector<string> new_inst = parser(encoded_instruction, "\n");
+            string lui = new_inst[0];
+            uint32_t full_encode1= stoll(lui,nullptr,2);
+            encoded_instructions.push_back(full_encode1);
+            if (new_inst.size() > 1){
+                ori = new_inst[1]; 
+                full_encode2= std::stoll(ori, nullptr, 2);
+                encoded_instructions.push_back(full_encode2);
+            }
+            mult_inst = false;
+        } else {
 
-        uint32_t full_encode = stoll(encoded_instruction, nullptr, 2);
+            if (encoded_instruction == "N") {return i;}
 
-        encoded_instructions.push_back(full_encode);
+            uint32_t full_encode = stoll(encoded_instruction, nullptr, 2);
+
+            encoded_instructions.push_back(full_encode);
+        }
     }
 
     return -1;
@@ -132,7 +149,8 @@ bool Assembler::getOpAndInstructionType(const string& instruction, string& opcod
         {"blez", {"000110", 'I'}},
         {"bltz", {"111100", 'I'}},
         {"lui", {"001111", 'I'}},
-        {"li", {"111001", 'I'}}, // skip for now
+        {"li", {"111001", 'I'}}, 
+        {"la", {"000000", 'I'}}, 
 
         // J type
         {"j", {"110011", 'J'}},
@@ -329,6 +347,9 @@ string Assembler::rType(const string &reg, const string& opcode) const {
 string Assembler::iType(const string &reg, const string& opcode) const {
     //flag to make sure specific unique itype instructions are correct,
     string syntax_flag = parser(reg, ' ');
+    bool check = false;
+    string temp_op= "";
+    string instruction_two;
 
     //remove instruction so only registers and consts are left
     // TODO see about moving this encodeInstructions method
@@ -485,6 +506,21 @@ string Assembler::iType(const string &reg, const string& opcode) const {
                     if (!anyBaseToBinary(registers[1], MAX_BITSIZE, imm)) {throw std::invalid_argument("Invalid imm");}
                     rt = register_encode_map.at(registers[0]);
                     rs = "00000";
+                break;
+
+                 // la case: turn instruction into lui case (need to get it to add ori too if needed)
+                case 000000:
+                    std::cout << "case 000000" << std::endl;
+                    temp_op = "001111";
+                    check = true;
+                    if (!anyBaseToBinary(registers[1], MAX_BITSIZE, imm)) {throw std::invalid_argument("Invalid imm");}
+                        rt = register_encode_map.at(registers[0]);
+                        rs = "00000";
+                    // TODO fix so that instruction two returns to main function and is pushed into instruction vector after lui
+                    if (std::stoll(imm) > (1 << 16)){
+                        instruction_two = "001101" + rt + rt + imm;
+                        std::cout << std::hex << instruction_two << std::endl;
+                    }
                 break;
 
                 default:
