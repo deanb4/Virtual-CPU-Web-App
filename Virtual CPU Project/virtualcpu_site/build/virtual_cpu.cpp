@@ -2,7 +2,7 @@
 
 // Constructor
 CPU::CPU(): memory(new ui32[MEMORY_SIZE]()), registers{0}, special_registers{0},
-            fp_registers{0}, sp(STACK_MEMORY_BOUND), gp(GLOBAL_DATA_MEMORY),pc(TEXT_MEMORY), halted(false), cycles(0), stalled_cycles(0), dont_set(false), temp(""){
+            fp_registers{0}, sp(STACK_MEMORY_BOUND), gp(GLOBAL_DATA_MEMORY),pc(TEXT_MEMORY), halted(false), cycles(0), stalled_cycles(0), dont_set(false){
                 // Initializes Memory to 1GB, registers to 0, the sp and gp to respective memory locations,
                 // pc to 0 and halted to false
             registers[Registers::SP] = sp;
@@ -108,11 +108,8 @@ void CPU::debug_pipeline(){
 
 // display the instructions currently in pipeline and at what stage
 void CPU::display_pipeline(){
-    std::cout << "| " << utils::get_opcode(((if_id.instruction) >> 26), (if_id.instruction & 0x3F)) << " |" << 
-    "| " << utils::get_opcode(id_ex.opcode, id_ex.function_opcode) << " |" <<
-    "| " << utils::get_opcode(ex_mem.opcode, ex_mem.function_opcode) << " |" << 
-    "| " << utils::get_opcode(mem_wb.opcode, mem_wb.function_opcode) << " |" << 
-    "| " << utils::get_opcode(wb_display.opcode, wb_display.function_opcode) << " |" << std::endl;
+    std::cout << "| IF: " << utils::get_opcode(((if_id.instruction) >> 26), (if_id.instruction & 0x3F)) << " |" << " -> " <<  "| ID: " << utils::get_opcode(id_ex.opcode, id_ex.function_opcode) << " |" << " -> "  <<
+    "| EX: " << utils::get_opcode(ex_mem.opcode, ex_mem.function_opcode) << " |" << " -> " << "| MEM: " << utils::get_opcode(mem_wb.opcode, mem_wb.function_opcode) << " |" << " -> " << "| WB: " << utils::get_opcode(wb_display.opcode, wb_display.function_opcode) << " |" << std::endl;
 }
 
 // display current state of the registers in between each pipeline stage
@@ -151,9 +148,6 @@ void CPU::display_pipeline_registers(){
     std::cout << "arg1: " << ex_mem.arg1 << std::endl;
     std::cout << "arg2: " << ex_mem.arg2 << std::endl;
     std::cout << "arg3: " << ex_mem.arg3 << std::endl;
-    std::cout << "arg4: " << ex_mem.arg4 << std::endl;
-    std::cout << "arg4: " << ex_mem.rs_copy << std::endl;
-    std::cout << "arg4: " << ex_mem.rt_copy << std::endl;
     std::cout << "--------------------------------------" << std::endl;
     std::cout << "MEM_WB REGISTER: " << std::endl;
     std::cout << "--------------------------------------" << std::endl;
@@ -167,6 +161,7 @@ void CPU::display_pipeline_registers(){
     std::cout << "store value2: " << mem_wb.store_val2 << std::endl;
     std::cout << "--------------------------------------" << std::endl;
 }
+
 
 // run cpu
 void CPU::run(){
@@ -407,32 +402,54 @@ void CPU::execute(){
     ui32 jump_address = 0;
     ui32 quotient = 0;
     ui32 remainder = 0;
+    ex_mem.function_opcode = id_ex.function_opcode;
     ex_mem.opcode = id_ex.opcode;
     ex_mem.rs_reg = id_ex.rs_reg;
-    ex_mem.function_opcode = id_ex.function_opcode;
-    ex_mem.rd = id_ex.rd; // c if its ok here might cause issues ** // forward destination reg ***add for all r type ins (if probalem add for each inst)
     if (ex_mem.alu_op == 10)
         ex_mem.destination_register = id_ex.rd;
     else 
         ex_mem.destination_register = id_ex.rd_reg;
     // data hazard (calc using value that has not been written back yet)
     // refactor into switch statement/function
+
     if (control_unit.forwardA == 1){
         id_ex.rs = mem_wb.mem_data_copy;
         control_unit.forwardA = 0;
-    } else if (control_unit.forwardB == 1){
-        id_ex.rt = mem_wb.mem_data_copy;
+    } 
+    if (control_unit.forwardB == 1){
+        if (ex_mem.opcode == SW){
+            id_ex.rd = mem_wb.mem_data_copy;
+        } else {
+            id_ex.rt = mem_wb.mem_data_copy;
+        }
         control_unit.forwardB = 0;
     }
 
     if (control_unit.forwardA == 10){
         id_ex.rs = mem_wb.mem_data_copy1;
         control_unit.forwardA = 0;
-    } else if (control_unit.forwardB == 10){
-        id_ex.rt = mem_wb.mem_data_copy1;
+    } 
+    if (control_unit.forwardB == 10){
+        if (ex_mem.opcode == SW){
+            id_ex.rd = mem_wb.mem_data_copy1;
+        } else {
+            id_ex.rt = mem_wb.mem_data_copy1;
+        }
         control_unit.forwardB = 0;
     }
-   
+    
+    if (control_unit.forwardC == 1){
+        id_ex.rd = mem_wb.mem_data_copy;
+        control_unit.forwardC = 0;
+    }
+
+    ex_mem.rd = id_ex.rd; // c if its ok here might cause issues ** // forward destination reg ***add for all r type ins (if probalem add for each inst)
+
+    // check if registers are equal (WARNING: might need to place in forwarding logic above)
+    if (id_ex.rs_reg == id_ex.rt_reg){
+        id_ex.rt = id_ex.rs;
+    }
+
     if (id_ex.opcode == R_TYPE){
         // |Opcode| |rs| |rt| |rd| |shamt| |opcode| Bits: (6,5,5,5,5,6)
         switch (id_ex.function_opcode){
@@ -516,6 +533,12 @@ void CPU::execute(){
             // update for pipeline
             case ADDI: // ADDI $rd, $rs, immediate 
                 ex_mem.alu_result = id_ex.rs + id_ex.immediate;
+
+                // WARNING quickfix check giving issues fix add again with better logic -> id_ex.rd_reg changed <-
+                if ((if_id.instruction >> 26) == SW && ex_mem.destination_register == (if_id.instruction >> 16 & 0x1F)){
+                    ex_mem.alu_result = id_ex.immediate + ex_mem.store_val;
+                }
+
                 if (id_ex.rs_reg == SP)
                     registers[SP] += id_ex.immediate;
                 flags.setFlags(id_ex.rs,id_ex.rd, id_ex.immediate);
@@ -656,38 +679,70 @@ void CPU::mem(){
     mem_wb.reg_write = ex_mem.reg_write;
     mem_wb.mem_to_reg = ex_mem.mem_to_reg;
 
-      
     // forward result from wb stage to store in mem
+    // if (control_unit.forwardC == 5 && mem_wb.alu_result < SP){
+    //     mem_wb.store_val = mem_wb.mem_data_copy1;
+    //     control_unit.forwardC = 0;
+    // }
+
+    // Solving Sw and stack test program but creating issues with addi ,adddi ,sub program
     mem_wb.mem_to_reg = ex_mem.mem_to_reg;
     if (control_unit.forwardB == 10 && mem_wb.alu_result < SP){
         mem_wb.store_val = mem_wb.mem_data_copy1;
-        // control_unit.forwardB = 0; WARNING: quick fix could cause issues in future (c original file)
+        // control_unit.forwardB = 0; Warning: quick fix that could cause issues when uncommented it makes sw and stack test succeed but the data hazard test fail
     }
 
     //******data hazard (calculations using a value that has not been written back yet)******
-    if (mem_wb.reg_write == 1 && mem_wb.destination_register != 0 && ex_mem.rd != id_ex.rs_reg && 
+    if (mem_wb.reg_write == 1 && mem_wb.destination_register != 0 && 
        mem_wb.destination_register == id_ex.rs_reg){ // FIXME issue here the condition is not right for some reason
         control_unit.forwardA = 1;
         mem_wb.mem_data_copy = mem_wb.alu_result;
-        // std::cout << "data hazard triggerd mem rs" << std::endl; //debug
+        if (DEBUG){
+            std::cout << "data hazard triggerd mem-ex rs" << std::endl; //debug
+            std::cout << "forwardA val: " << mem_wb.mem_data_copy << std::endl; //debug
+        }
     }
-    else if (mem_wb.reg_write == 1 && mem_wb.destination_register != 0 && ex_mem.rd != id_ex.rt_reg && 
+    else if (mem_wb.reg_write == 1 && mem_wb.destination_register != 0 && 
         mem_wb.destination_register == id_ex.rt_reg){
          control_unit.forwardB = 1;
          mem_wb.mem_data_copy = mem_wb.alu_result;
-         if (DEBUG)
-            std::cout << "data hazard triggerd mem rt" << std::endl; //debug
-     }
+         if (DEBUG){
+            std::cout << "data hazard triggerd mem-ex rt" << std::endl; //debug
+            std::cout << "forwardB val: " << mem_wb.mem_data_copy << std::endl; //debug
+         }
 
-     if (control_unit.forwardA == 10){
-        control_unit.forwardA = 0;
+    } else if (ex_mem.mem_write == 1 && mem_wb.destination_register != 0  && 
+        mem_wb.destination_register == id_ex.rd_reg){
+            control_unit.forwardB = 1;
+            mem_wb.mem_data_copy = mem_wb.alu_result;
+            if (DEBUG)
+                std::cout << "data hazard triggerd mem-ex rd (sw case)" << std::endl; //debug
+                std::cout << "forwardB val (SW case): " << mem_wb.mem_data_copy << std::endl; //debu
+    } 
+
+    // integrate into above code 
+    // FIXME, issues with SW storing the wrong value
+    // if (mem_wb.mem_write == 1 && mem_wb.rs_reg == id_ex.rs_reg && mem_wb.rs_reg != 0){
+    //     control_unit.forwardA = 10;
+    //     mem_wb.mem_data_copy1 = mem_wb.alu_result;
+    // } else if (mem_wb.mem_write == 1 && mem_wb.rs_reg == id_ex.rt_reg && mem_wb.rs_reg != 0){
+    //     control_unit.forwardB = 10;
+    //     mem_wb.mem_data_copy1 = mem_wb.alu_result;
+    // } 
+
+    // FIXME causing issues with the pipeline forwarding 
+     if (control_unit.forwardA == 10 && ex_mem.rs_reg != SP){
+        // control_unit.forwardA = 0;
+        ex_mem.alu_result += mem_wb.mem_data_copy1;
+
+     } else if (control_unit.forwardA == 10 && ex_mem.rs_reg == SP) {
         ex_mem.alu_result = mem_wb.mem_data_copy1;
      }
          
     //***************************************************************************************
 
     // mem to mem data hazard: if load immediately followed by a store
-    if (ex_mem.opcode == LW || ex_mem.opcode == LB || ex_mem.opcode == LH || ex_mem.opcode == LUI || ex_mem.opcode == LI){
+    if (ex_mem.opcode == LW || ex_mem.opcode == LB || ex_mem.opcode == LH || ex_mem.opcode == LUI){
         if ((id_ex.opcode == SW || id_ex.opcode == SB || id_ex.opcode == SH) || ((if_id.instruction >> 26) == SW || (if_id.instruction >> 26) == SB || (if_id.instruction >> 26) == SH)){
             // quick fix get rid of PROBLEM CURRENT FIX 4/22 FIXME
             if(id_ex.opcode != ADDI && id_ex.rd != SP){ 
@@ -695,7 +750,7 @@ void CPU::mem(){
                 wb_display.dont_write = 1;
             }
             if (DEBUG)
-                std::cout << "data hazard triggerd" << std::endl; //debug
+                std::cout << "Load Store data hazard triggerd" << std::endl; //debug
         }
     }
 
@@ -721,6 +776,8 @@ void CPU::mem(){
         mem_wb.mem_data_copy = ex_mem.alu_result; // for imm
     }
 
+    control_unit.forward_control_signals_wb_display(mem_wb, wb_display);
+
 }
 
 // write back to registers
@@ -728,20 +785,21 @@ void CPU::WB(){
     // Take result from memory not alu and store in reg
     wb_display.function_opcode = mem_wb.function_opcode;
     wb_display.opcode = mem_wb.opcode; // forward for displaying final stage of pipeline
+    wb_display.alu_result = mem_wb.alu_result; // issue here
     // std::cout << "mem_wb alu result: " <<  mem_wb.alu_result << std::endl;
     // if stall reset control signal to 1
     if (control_unit.nop == 1){
-        mem_wb.reg_write = 1;
+        wb_display.reg_write = 1;
     }
-    if (mem_wb.reg_write == 1 && mem_wb.mem_to_reg == 1){
+    if (wb_display.reg_write == 1 && wb_display.mem_to_reg == 1){
         registers[mem_wb.destination_register] = mem_wb.mem_data;
         
-    } else if (mem_wb.reg_write == 1 && mem_wb.mem_to_reg == 0 && wb_display.dont_write == 0){
-        registers[mem_wb.destination_register] = mem_wb.alu_result;
+    } else if (wb_display.reg_write == 1 && wb_display.mem_to_reg == 0 && wb_display.dont_write == 0){
+        registers[mem_wb.destination_register] = wb_display.alu_result;
     } 
 
     if (wb_display.opcode == LI && wb_display.dont_write == 1){
-        wb_display.dont_write = 0;
+        wb_display.dont_write == 0;
     } 
 
     // check if stall is resolved to free pipeline at decode and fetch stages (currently frozen)
@@ -755,22 +813,48 @@ void CPU::WB(){
 
 
     //******data hazard (calculations using a value that has not been written back yet)******
-    if (mem_wb.reg_write == 1 && mem_wb.destination_register != 0 && mem_wb.destination_register != id_ex.rs_reg && 
+    if (mem_wb.reg_write == 1 && mem_wb.destination_register != 0 && ex_mem.rd != id_ex.rs_reg && 
         mem_wb.destination_register == id_ex.rs_reg){
             control_unit.forwardA = 10;
             mem_wb.mem_data_copy1 = mem_wb.alu_result;
             if (DEBUG)
-                std::cout << "data hazard triggerd wb rs" << std::endl; //debug
+                std::cout << "data hazard triggerd wb-ex rs" << std::endl; //debug
+                std::cout << "forwardA val1: " << mem_wb.mem_data_copy1 << std::endl; //debug
     }
     else if (mem_wb.reg_write == 1 && mem_wb.destination_register != 0 && ex_mem.rd != id_ex.rt_reg && 
         mem_wb.destination_register == id_ex.rt_reg){
-        control_unit.forwardB = 10;
-        mem_wb.mem_data_copy1 = mem_wb.alu_result;
-        if (DEBUG){
-            std::cout << "data hazard triggerd wb rt" << std::endl; //debug
-            std::cout << "mem wb copy data 1: " << mem_wb.mem_data_copy1 << std::endl; //debug
-        }
+            control_unit.forwardB = 10;
+            mem_wb.mem_data_copy1 = mem_wb.alu_result;
+            if (DEBUG){
+                std::cout << "data hazard triggerd wb-ex rt" << std::endl; //debug
+                std::cout << "forwardB val1: " << mem_wb.mem_data_copy1 << std::endl; //debug
+            }
+
+    // FIXME: testing move it after (sw fix)
+    } 
+    else if (mem_wb.reg_write == 1 && mem_wb.destination_register != 0  && 
+        mem_wb.destination_register == id_ex.rs_reg && mem_wb.destination_register != id_ex.rd_reg){
+            control_unit.forwardA = 10;
+            mem_wb.mem_data_copy1 = mem_wb.alu_result;
+            if (DEBUG)
+                std::cout << "data hazard triggerd wb-ex rd (sw case)" << std::endl; //debug
+                std::cout << "forwardA val1 (sw case): " << mem_wb.mem_data_copy1 << std::endl; //debug
+
+    } else if (mem_wb.reg_write == 1 && mem_wb.destination_register != 0  && 
+        mem_wb.destination_register == id_ex.rd_reg && mem_wb.destination_register != id_ex.rs_reg ){
+            control_unit.forwardB = 10;
+            mem_wb.mem_data_copy1 = mem_wb.alu_result; // quickfix
+            if (DEBUG)
+                std::cout << "data hazard triggerd wb-ex rs (sw case)" << std::endl; //debug
+                std::cout << "forwardB val1 (SW case): " << mem_wb.mem_data_copy1 << std::endl; //debu
     }
+
+    // special case 3 : addi in wb and sw in ex
+    if (id_ex.rd_reg == mem_wb.destination_register && wb_display.reg_write == 1 && mem_wb.opcode != ADDI && mem_wb.opcode == SW){
+        control_unit.forwardC = 1;
+        mem_wb.mem_data_copyC = mem_wb.mem_data_copy;
+    }
+
 
     if (mem_wb.mem_write == 1 && mem_wb.destination_register == ex_mem.rs_reg){
         control_unit.forwardA = 10;
@@ -778,13 +862,29 @@ void CPU::WB(){
     }
 
     // integrate into above code 
-    if (mem_wb.mem_write == 1 && mem_wb.rs_reg == id_ex.rs_reg){
+    // FIXME, issues with SW storing the wrong value
+    if (mem_wb.mem_write == 1 && mem_wb.rs_reg == id_ex.rs_reg && mem_wb.rs_reg != 0){
         control_unit.forwardA = 10;
         mem_wb.mem_data_copy1 = mem_wb.alu_result;
-    } else if (mem_wb.mem_write == 1 && mem_wb.rs_reg == id_ex.rt_reg){
+        if (DEBUG){
+            std::cout << "SW case 2 triggered (WB)" << std::endl;
+            std::cout << "forwardA val1: " << mem_wb.mem_data_copy1 << std::endl;
+        }
+    } else if (mem_wb.mem_write == 1 && mem_wb.rs_reg == id_ex.rt_reg && mem_wb.rs_reg != 0){
         control_unit.forwardB = 10;
         mem_wb.mem_data_copy1 = mem_wb.alu_result;
-    }
+        if (DEBUG){
+            std::cout << "SW case 2 triggered (WB)" << std::endl;
+            std::cout << "forwardB val1: " << mem_wb.mem_data_copy1 << std::endl;
+        }
+    } 
+
+    wb_display.alu_result = mem_wb.alu_result;
+    control_unit.reset_wb_display(wb_display);
+    // else if (mem_wb.mem_write == 1 && mem_wb.rs_reg == id_ex.rt_reg && ex_mem.destination_register != SP){
+    //     control_unit.forwardB = 5;
+    //     mem_wb.mem_data_copy1 = mem_wb.alu_result;
+    // }
     //***************************************************************************************
 
 }
@@ -1017,7 +1117,7 @@ void CPU::executeSyscall_pipeline(){
         }
         case EXIT_STATUS: {
             ui32 exit_status = ex_mem.arg1;
-            std::cout << "Program exited with status: " << exit_status << "\n";
+            std::cerr << "Program exited with status: " << exit_status << "\n";
             halted = true;
             break;
         }
@@ -1054,12 +1154,9 @@ void CPU::executeSyscall(){
         case PRINT_DOUBLE:
             std::cout << static_cast<double>(fp_registers[FloatingPointRegisters::F12]) << "\n";
             break;
-        case PRINT_STRING: {
+        case PRINT_STRING:
             std::cout << reinterpret_cast<const char*>(&memory[registers[Registers::A0]]) << "\n";
-            std::string str = reinterpret_cast<const char*>(&memory[registers[Registers::A0]]);
-            temp = std::string(str); 
             break;
-        }
         case READ_INT:
             i32 val;
             std::cin >> val;
@@ -1086,7 +1183,7 @@ void CPU::executeSyscall(){
         }
         case EXIT_STATUS: { // need to fix this 
             ui32 exit_status = special_registers[SpecialRegisters::EPC];
-            std::cout << "Program exited with status: " <<  exit_status << "\n";
+            std::cerr << "Program exited with status: " <<  exit_status << "\n";
             halted = true;
             break;
         }
@@ -1108,6 +1205,7 @@ void CPU::executeSyscall(){
             break;
     }
 }
+
 
 void CPU::reset(){
     this->~CPU();

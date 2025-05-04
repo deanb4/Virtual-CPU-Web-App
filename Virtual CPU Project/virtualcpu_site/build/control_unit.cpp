@@ -2,7 +2,7 @@
 
 //constructer
 ControlUnit::ControlUnit(): mem_read(0), mem_write(0), reg_write(0), mem_to_reg(0), alu_src(0), reg_dst(0),
-                            pc_src(0), alu_op(0), branch(0), data_hazard_mem_to_mem(0), nop(0), resolved(0), redo_decode(0), forwardA(0), forwardB(0), exit(0){}   
+                            pc_src(0), alu_op(0), branch(0), data_hazard_mem_to_mem(0), nop(0), resolved(0), redo_decode(0), forwardA(0), forwardB(0), forwardC(0), exit(0){}   
 
 void ControlUnit::setControlSignals(const uint32_t opcode, const uint32_t function_opcode){
     if (opcode == R_TYPE && (function_opcode == ADD || function_opcode == SUB || function_opcode == AND ||
@@ -80,6 +80,15 @@ void ControlUnit::forward_control_signals_mem_wb(EX_MEM& ex_mem, MEM_WB& mem_wb)
     reset_ex_mem(ex_mem);
 }
 
+void ControlUnit::forward_control_signals_wb_display(MEM_WB& mem_wb, Wb_display& wb_display){
+        wb_display.reg_write = mem_wb.reg_write;    
+        wb_display.mem_to_reg = mem_wb.mem_to_reg;   
+        wb_display.mem_read = mem_wb.mem_read;
+        wb_display.mem_write = mem_wb.mem_write;
+        wb_display.alu_op = mem_wb.alu_op;
+        reset_mem_wb(mem_wb);
+
+}
 
 void ControlUnit::reset(){
     mem_read = 0;      
@@ -101,4 +110,20 @@ void ControlUnit::reset_ex_mem(EX_MEM& ex_mem){
         ex_mem.mem_read = 0;
         ex_mem.mem_write = 0;
         ex_mem.alu_op = 0;
+}
+
+void ControlUnit::reset_mem_wb(MEM_WB& mem_wb){
+        mem_wb.reg_write = 0;
+        mem_wb.mem_to_reg = 0;
+        mem_wb.mem_read = 0;
+        mem_wb.mem_write = 0;
+        mem_wb.alu_op = 0;
+}
+
+void ControlUnit::reset_wb_display(Wb_display& wb_display){
+        wb_display.reg_write = 0;    
+        wb_display.mem_to_reg = 0;   
+        wb_display.mem_read = 0;
+        wb_display.mem_write = 0;
+        wb_display.alu_op = 0;
 }

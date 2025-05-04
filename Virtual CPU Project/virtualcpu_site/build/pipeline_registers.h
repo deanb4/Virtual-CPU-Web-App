@@ -126,6 +126,7 @@ struct MEM_WB {
     int32_t mem_data; 
     int32_t mem_data_copy; 
     int32_t mem_data_copy1; 
+    int32_t mem_data_copyC; 
     int32_t store_val;
     int32_t store_val2;
     uint32_t rs_reg;
@@ -142,7 +143,7 @@ struct MEM_WB {
     uint8_t mem_write;     // MemWrite
 
     MEM_WB(): opcode(0), alu_result(0), destination_register(0), mem_data(0), mem_data_copy(0), mem_data_copy1(0), reg_write(0),  mem_to_reg(0), store_val(0), store_val2(0),
-              mem_read(0), mem_write(0), alu_op(0), rs_reg(0), rt_reg(0), rd_reg(0), function_opcode(0){}
+              mem_read(0), mem_write(0), alu_op(0), rs_reg(0), rt_reg(0), rd_reg(0), function_opcode(0), mem_data_copyC(0){}
 };
 
 
@@ -151,7 +152,16 @@ struct Wb_display {
     uint32_t opcode;
     uint32_t dont_write;
     uint32_t function_opcode;
-    Wb_display(): opcode(0),dont_write(0),function_opcode(0){}
+    uint32_t alu_result;
+
+    // Add control signals
+    uint32_t alu_op;
+    uint8_t reg_write;     // RegWrite
+    uint8_t mem_to_reg;    // MemToReg (to choose between ALU result or memory data)
+    uint8_t mem_read;      // MemRead
+    uint8_t mem_write;     // MemWrite
+
+    Wb_display(): opcode(0),dont_write(0),function_opcode(0), alu_result(0), alu_op(0), reg_write(0), mem_to_reg(0), mem_read(0), mem_write(0){}
 };
 
 #endif

@@ -7,22 +7,6 @@
 #include "Assembler.h"
 
 /*
-emcc Assembler.cpp control_unit.cpp flags.cpp utils.cpp virtual_cpu.cpp wasm_bindings.cpp ^
--s WASM=1 ^
--s EXCEPTION_CATCHING_ALLOWED="['1']" ^
--s EXPORTED_FUNCTIONS="['_load_program','_run_program','_debug','_get_register_value','_get_memory_value','_get_stack_value','_get_pc','_get_log_output']" ^
--s EXPORTED_RUNTIME_METHODS="['ccall','cwrap']" ^
--s TOTAL_MEMORY=2147483648 ^
--s ALLOW_MEMORY_GROWTH=1 ^
--o virtualcpu.js
-
-emcc Assembler.cpp control_unit.cpp flags.cpp utils.cpp virtual_cpu.cpp wasm_bindings.cpp ^
--s WASM=1 ^
--s EXCEPTION_CATCHING_ALLOWED="['1']" ^
--s EXPORTED_FUNCTIONS="['_load_program','_run_program','_debug','_get_register_value','_get_log_output']" ^
--s EXPORTED_RUNTIME_METHODS="['ccall','cwrap']" ^
--s ALLOW_MEMORY_GROWTH=1 ^
--o virtualcpu.js
 
 emcc Assembler.cpp control_unit.cpp flags.cpp utils.cpp virtual_cpu.cpp wasm_bindings.cpp ^
 -s WASM=1 ^
