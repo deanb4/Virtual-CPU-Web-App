@@ -1154,9 +1154,12 @@ void CPU::executeSyscall(){
         case PRINT_DOUBLE:
             std::cout << static_cast<double>(fp_registers[FloatingPointRegisters::F12]) << "\n";
             break;
-        case PRINT_STRING:
+        case PRINT_STRING: {
             std::cout << reinterpret_cast<const char*>(&memory[registers[Registers::A0]]) << "\n";
+            std::string str = reinterpret_cast<const char*>(&memory[registers[Registers::A0]]);
+            temp = std::string(str); 
             break;
+        }
         case READ_INT:
             i32 val;
             std::cin >> val;
