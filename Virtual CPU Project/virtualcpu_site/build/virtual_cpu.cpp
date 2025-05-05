@@ -382,8 +382,20 @@ void CPU::decode(){
                 control_unit.branch = 1;
 
                 // FIXME: move these to be with addi or li instead for better perf
-                id_ex.branch_compare_1 = ex_mem.alu_result;
-                id_ex.branch_compare_2 = mem_wb.alu_result;
+                // special case data hazard condition 
+                if (control_unit.forwardD == 10){
+                    id_ex.branch_compare_1 = mem_wb.mem_data_copy;
+                    control_unit.forwardD = 0;
+                } else {
+                    id_ex.branch_compare_1 = ex_mem.alu_result;
+                }
+
+                if (control_unit.forwardD == 1){
+                    id_ex.branch_compare_2 = mem_wb.mem_data_copy;
+                    control_unit.forwardD = 0;
+                } else {
+                    id_ex.branch_compare_2 = mem_wb.alu_result;
+                }
             }
 
             id_ex.immediate = sign_extended_imm;
@@ -885,6 +897,21 @@ void CPU::WB(){
             std::cout << "forwardB val1: " << mem_wb.mem_data_copy1 << std::endl;
         }
     } 
+
+    // Data Hazard Special Case: 
+    // if wb opcode is LI & if_id opcode is BEQ & wb rd == if_id rs
+    if (wb_display.opcode == LI && (if_id.instruction >> 26) == BEQ && mem_wb.destination_register != 0 &&
+        mem_wb.destination_register == ((if_id.instruction >> 16) & 0x1F)){
+        control_unit.forwardD = 1;
+        std::cout << "data hazard special case: WB-LI && if-BEQ && wb rd == if_id rs" << std::endl;
+
+    // if wb opcode is LI & if_id opcode is BEQ & wb rd == if_id rd
+    } else if (wb_display.opcode == LI && (if_id.instruction >> 26) == BEQ && mem_wb.destination_register != 0 &&
+                mem_wb.destination_register == ((if_id.instruction >> 21) & 0x1F)){
+                    control_unit.forwardD = 10;
+                    std::cout << "data hazard special case: WB-LI && if-BEQ && wb rd == if_id rs" << std::endl;
+    }
+
 
     // not sure I need this but Check at some point
     wb_display.alu_result = mem_wb.alu_result;
