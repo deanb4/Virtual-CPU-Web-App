@@ -696,7 +696,14 @@ void CPU::mem(){
     if (mem_wb.reg_write == 1 && mem_wb.destination_register != 0 && 
        mem_wb.destination_register == id_ex.rs_reg){ // FIXME issue here the condition is not right for some reason
         control_unit.forwardA = 1;
-        mem_wb.mem_data_copy = mem_wb.alu_result;
+
+         // WARNING CHECK: testing bug fix
+        if (mem_wb.opcode == SW){
+            mem_wb.mem_data_copy = mem_wb.store_val;
+        } else {
+            mem_wb.mem_data_copy = mem_wb.alu_result;
+        }
+
         if (DEBUG){
             std::cout << "data hazard triggerd mem-ex rs" << std::endl; //debug
             std::cout << "forwardA val: " << mem_wb.mem_data_copy << std::endl; //debug

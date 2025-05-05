@@ -22,7 +22,7 @@ RUN bash -c "source /emsdk/emsdk_env.sh"
 # Set working directory
 WORKDIR /app
 
-# Copy your Django project files into the container
+# Copy Django project files into the container
 COPY . .
 
 # Install Python dependencies
