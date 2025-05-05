@@ -799,7 +799,7 @@ void CPU::WB(){
     } 
 
     if (wb_display.opcode == LI && wb_display.dont_write == 1){
-        wb_display.dont_write == 0;
+        wb_display.dont_write = 0;
     } 
 
     // check if stall is resolved to free pipeline at decode and fetch stages (currently frozen)
@@ -879,7 +879,10 @@ void CPU::WB(){
         }
     } 
 
+    // not sure I need this but Check at some point
     wb_display.alu_result = mem_wb.alu_result;
+
+    // reset controls
     control_unit.reset_wb_display(wb_display);
     // else if (mem_wb.mem_write == 1 && mem_wb.rs_reg == id_ex.rt_reg && ex_mem.destination_register != SP){
     //     control_unit.forwardB = 5;
@@ -1145,9 +1148,13 @@ void CPU::executeSyscall_pipeline(){
 void CPU::executeSyscall(){
     ui32 syscall_val = registers[Registers::V0]; // get syscall val from reg V0
     switch(syscall_val){
-        case PRINT_INT:
+        case PRINT_INT:{
             std::cout << registers[Registers::A0] << "\n";
+            // check
+            std::string str = std::to_string(registers[Registers::A0]);
+            temp = std::string(str); 
             break;
+        }
         case PRINT_FLOAT:
             std::cout << static_cast<float>(fp_registers[FloatingPointRegisters::F12]) << "\n";
             break;
@@ -1186,7 +1193,7 @@ void CPU::executeSyscall(){
         }
         case EXIT_STATUS: { // need to fix this 
             ui32 exit_status = special_registers[SpecialRegisters::EPC];
-            std::cerr << "Program exited with status: " <<  exit_status << "\n";
+            std::cout << "Program exited with status: " <<  exit_status << "\n";
             halted = true;
             break;
         }

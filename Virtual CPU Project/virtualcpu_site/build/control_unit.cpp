@@ -82,7 +82,10 @@ void ControlUnit::forward_control_signals_mem_wb(EX_MEM& ex_mem, MEM_WB& mem_wb)
 
 void ControlUnit::forward_control_signals_wb_display(MEM_WB& mem_wb, Wb_display& wb_display){
         wb_display.reg_write = mem_wb.reg_write;    
-        wb_display.mem_to_reg = mem_wb.mem_to_reg;   
+
+        if (mem_wb.opcode != LI)   
+            wb_display.mem_to_reg = mem_wb.mem_to_reg; 
+                 
         wb_display.mem_read = mem_wb.mem_read;
         wb_display.mem_write = mem_wb.mem_write;
         wb_display.alu_op = mem_wb.alu_op;
