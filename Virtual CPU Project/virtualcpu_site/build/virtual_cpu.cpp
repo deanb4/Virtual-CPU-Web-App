@@ -408,7 +408,6 @@ void CPU::decode(){
 
 }
 
-
 // execute for pipeline
 void CPU::execute(){
     ui32 jump_address = 0;
@@ -834,12 +833,17 @@ void CPU::WB(){
     //******data hazard (calculations using a value that has not been written back yet)******
     if (mem_wb.reg_write == 1 && mem_wb.destination_register != 0 && ex_mem.rd != id_ex.rs_reg && 
         mem_wb.destination_register == id_ex.rs_reg){
-            control_unit.forwardA = 10;
-            mem_wb.mem_data_copy1 = mem_wb.alu_result;
-            if (DEBUG)
-                std::cout << "data hazard triggerd wb-ex rs" << std::endl; //debug
-                std::cout << "forwardA val1: " << mem_wb.mem_data_copy1 << std::endl; //debug
+            // CHECK: know it works for BEQ have not tested the rest
+            if (id_ex.opcode != BEQ && id_ex.opcode != BGEZ && id_ex.opcode != BGTZ &&id_ex.opcode != BLEZ && id_ex.opcode != BLTZ){
+                control_unit.forwardA = 10;
+                mem_wb.mem_data_copy1 = mem_wb.alu_result;
+                if (DEBUG){
+                    std::cout << "data hazard triggerd wb-ex rs" << std::endl; //debug
+                    std::cout << "forwardA val1: " << mem_wb.mem_data_copy1 << std::endl; //debug
+                }
+            }
     }
+    // CHECK: might need to add above if statement here
     else if (mem_wb.reg_write == 1 && mem_wb.destination_register != 0 && ex_mem.rd != id_ex.rt_reg && 
         mem_wb.destination_register == id_ex.rt_reg){
             control_unit.forwardB = 10;
@@ -853,19 +857,27 @@ void CPU::WB(){
     } 
     else if (mem_wb.reg_write == 1 && mem_wb.destination_register != 0  && 
         mem_wb.destination_register == id_ex.rs_reg && mem_wb.destination_register != id_ex.rd_reg){
-            control_unit.forwardA = 10;
-            mem_wb.mem_data_copy1 = mem_wb.alu_result;
-            if (DEBUG)
-                std::cout << "data hazard triggerd wb-ex rd (sw case)" << std::endl; //debug
-                std::cout << "forwardA val1 (sw case): " << mem_wb.mem_data_copy1 << std::endl; //debug
+            // CHECK: know it works for BEQ have not tested the rest
+            if (id_ex.opcode != BEQ && id_ex.opcode != BGEZ && id_ex.opcode != BGTZ &&id_ex.opcode != BLEZ && id_ex.opcode != BLTZ){
+                control_unit.forwardA = 10;
+                mem_wb.mem_data_copy1 = mem_wb.alu_result;
+                if (DEBUG){
+                    std::cout << "data hazard triggerd wb-ex rd (sw case)" << std::endl; //debug
+                    std::cout << "forwardA val1 (sw case): " << mem_wb.mem_data_copy1 << std::endl; //debug
+                }
+            }
 
     } else if (mem_wb.reg_write == 1 && mem_wb.destination_register != 0  && 
         mem_wb.destination_register == id_ex.rd_reg && mem_wb.destination_register != id_ex.rs_reg ){
-            control_unit.forwardB = 10;
-            mem_wb.mem_data_copy1 = mem_wb.alu_result; // quickfix
-            if (DEBUG)
-                std::cout << "data hazard triggerd wb-ex rs (sw case)" << std::endl; //debug
-                std::cout << "forwardB val1 (SW case): " << mem_wb.mem_data_copy1 << std::endl; //debu
+            // CHECK: know it works for BEQ have not tested the rest
+            if (id_ex.opcode != BEQ && id_ex.opcode != BGEZ && id_ex.opcode != BGTZ &&id_ex.opcode != BLEZ && id_ex.opcode != BLTZ){
+                control_unit.forwardB = 10;
+                mem_wb.mem_data_copy1 = mem_wb.alu_result; // quickfix
+                if (DEBUG){
+                    std::cout << "data hazard triggerd wb-ex rs (sw case)" << std::endl; //debug
+                    std::cout << "forwardB val1 (SW case): " << mem_wb.mem_data_copy1 << std::endl; //debu
+                }
+            }
     }
 
     // special case 3 : addi in wb and sw in ex
